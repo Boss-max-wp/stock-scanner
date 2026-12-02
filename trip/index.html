@@ -89,6 +89,7 @@ h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em}
 .maplist li{overflow-wrap:anywhere}
 .mapnote{font-size:12px;color:var(--muted)}
 .alt{font-size:13px;overflow-wrap:anywhere}
+.snk .snk-i{margin-top:4px}.snk a{font-weight:700;color:var(--accent,#2563eb);text-decoration:none}
 .alt .k{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px;vertical-align:1px}
 .stay{font-size:13px;color:var(--accent);font-weight:500}
 .tbtn{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:0 0 1px;cursor:pointer;white-space:nowrap}
@@ -195,24 +196,24 @@ textarea{min-height:56px;resize:vertical}
 <script>
 const KEY='hokkaido-trip-v2';
 const T='transit',W='walking',D='driving';
-const PLAN={rev:12,days:[
+const PLAN={rev:13,days:[
  {date:'12/3',week:'四',title:'抵達函館・煙火・夜景',city:'函館',stops:[
   {name:'函館機場',q:'函館空港',time:'16:30',note:'入境＋領行李大約 30–45 分。出關後在機場買點小東西墊胃，正餐要到 18:20 才吃。計程車招呼站在入境大廳出口外。'},
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'17:35',mode:D,ride:'計程車約 18–20 分，車資大約 3,000 日圓上下',note:'只放行李、拿保暖衣物（帽子、手套），10 分鐘內出門。請櫃台幫忙叫車，或到函館站前的計程車排班處搭。'},
   {name:'金森紅磚倉庫',q:'金森赤レンガ倉庫',time:'17:55',mode:D,ride:'計程車約 5 分，大約 1,000 日圓上下（走路要 15–20 分，會趕不上煙火）',note:'函館聖誕夢幻節（12/1–12/25）：18:00 聖誕樹點燈＋海上放煙火，煙火只有幾分鐘，提早站好位置。之後 18:30、19:30、20:30 整棵樹會變紅，每次 15 分鐘。'},
   {name:'函館洋菓子 Snaffles 金森洋物館',q:'スナッフルス 金森洋物館店',time:'18:10',mode:W,ride:'在倉庫群裡，走路 1 分',note:'招牌是起司蛋糕「チーズオムレット」。大約 19:00 關門，煙火一結束就先來買。蛋糕要冷藏，回飯店放冰箱。'},
   {name:'幸運小丑漢堡 灣區本店',q:'ラッキーピエロ ベイエリア本店',time:'18:20',mode:W,ride:'走路約 4 分',note:'晚餐。招牌是「中華雞肉漢堡」（チャイニーズチキンバーガー）。煙火後人會很多，可以一個人先來排隊、另一個人去買蛋糕。'},
-  {name:'函館山纜車 山頂展望台',q:'函館山ロープウェイ 山麓駅',time:'19:30',mode:W,ride:'走到纜車山麓站約 15 分，一路上坡，下雪要穿防滑的鞋；累了可搭計程車約 5 分',note:'纜車來回大約 2,000 日圓，約 10 分鐘一班、坐 3 分鐘上山。山頂風很大很冷，穿最厚的外套。冬季最後上山約 20:30 左右；風大會停駛，出門前看官網。下山時可能要排隊 20–30 分。'},
+  {name:'函館山纜車 山頂展望台',q:'函館山ロープウェイ 山麓駅',time:'19:30',mode:W,ride:'走到纜車山麓站約 15 分，一路上坡，下雪要穿防滑的鞋；累了可搭計程車約 5 分',note:'纜車來回大約 2,000 日圓，約 10 分鐘一班、坐 3 分鐘上山。山頂風很大很冷，穿最厚的外套。冬季最後上山約 20:30 左右；風大會停駛，出門前看官網。下山時可能要排隊 20–30 分。',snacks:[{n:'Raymon House 元町店（チューリンガードッグ）',q:'レイモンハウス 元町店',d:'函館在地的德式熱狗堡，在往纜車的路上。營業時間出發前按連結看。'}]},
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'20:45',mode:T,ride:'下山後走到「十字街」站搭市電往函館駅前，約 5–10 分；或計程車約 10 分、1,000 日圓上下',note:'隔天 07:30 要去朝市，早點休息。'}]},
  {date:'12/4',week:'五',title:'朝市・大沼・湯之川・五稜郭',city:'函館',stops:[
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'07:20',stay:0,note:'帶著要搭 JR 的行程出門，大沼來回都在函館站上下車。'},
-  {name:'函館朝市 駅二市場（早餐）',q:'函館朝市 駅二市場',time:'07:30',stay:60,mode:W,ride:'走路約 5 分',note:'【必吃】活魷魚：市場裡的「活いか釣堀」可以自己釣魷魚，現場切成生魚片，透明、還會動，是函館才有的體驗（價格看大小，大約一兩千日圓）。也可以吃海鮮丼，朝市的老店「きくよ食堂」的「巴丼」（海膽、鮭魚卵、干貝三色）很有名。'},
+  {name:'函館朝市 駅二市場（早餐）',q:'函館朝市 駅二市場',time:'07:30',stay:60,mode:W,ride:'走路約 5 分',note:'【必吃】活魷魚：市場裡的「活いか釣堀」可以自己釣魷魚，現場切成生魚片，透明、還會動，是函館才有的體驗（價格看大小，大約一兩千日圓）。也可以吃海鮮丼，朝市的老店「きくよ食堂」的「巴丼」（海膽、鮭魚卵、干貝三色）很有名。',snacks:[{n:'Hasegawa Store 函館站前店',q:'ハセガワストア 函館駅前店',d:'烤雞串便當 470 日圓起，08:00–19:00，離函館站走路 2 分。'},{n:'函館美鈴珈琲 大門店',q:'函館美鈴珈琲 大門店',d:'咖啡口味霜淇淋很有名，在函館站前的大門一帶。'}]},
   {name:'大沼國定公園',q:'大沼公園駅',time:'09:30',stay:110,mode:T,ride:'JR 函館站 → 大沼公園站：特急約 25 分（要買特急券）、普通車約 50 分。班次很少，前一天先用「怎麼去」查好要搭哪一班',note:'沿著湖邊散步，遠處是駒岳。12 月初湖面通常還沒完全結冰。回程的 JR 時間先查好，不要錯過。'},
   {name:'沼の家（大沼糰子）',q:'沼の家 大沼',time:'11:20',stay:15,mode:W,ride:'大沼公園站旁，走路約 5 分',note:'【必吃】大沼糰子：1905 年開的老店，一盒分醬油和紅豆（也有芝麻）兩種口味。沒加防腐劑只能放一天，當場吃掉最好。'},
   {name:'拉麵 滋養軒（午餐）',q:'滋養軒 函館',time:'12:25',stay:45,mode:T,ride:'JR 大沼公園 → 函館站，再走約 10 分',note:'【必吃】函館鹽味拉麵：函館是鹽味拉麵的發源地，湯頭清澈。滋養軒是在地老店，13:30 就打烊，店很小可能要排一下。'},
   {name:'函館市熱帶植物園',q:'函館市熱帯植物園',time:'13:50',stay:60,mode:T,ride:'市電 往「湯の川」終點站，約 30 分，下車走約 15 分',note:'看日本獼猴泡溫泉（12 月到隔年 5 月才有）。入園費大約 300 日圓，冬天 16:30 關門。旁邊海邊就是湯之川溫泉街。'},
   {name:'六花亭 漁火通店（下午茶）',q:'六花亭 函館漁火通店',time:'15:05',stay:45,mode:D,ride:'計程車約 5 分；走路約 30 分',note:'北海道代表性的甜點店，店內喫茶室可以邊看海邊吃。招牌伴手禮是「萬勢奶油夾心餅（マルセイバターサンド）」。16:00 關門。'},
-  {name:'五稜郭塔・五稜郭公園',q:'五稜郭公園',time:'16:15',stay:105,mode:D,ride:'計程車約 15 分；或市電 湯の川 → 五稜郭公園前，約 20 分再走 10 分',note:'天黑前上塔，從上面看星形的五稜郭，天黑後「五稜星の夢」燈飾亮起來，整個星形會發光。塔門票大約 1,000 日圓，17:50 停止售票、18:00 關。燈飾去年亮到 19:00，下塔後可以到公園裡近看。'},
+  {name:'五稜郭塔・五稜郭公園',q:'五稜郭公園',time:'16:15',stay:105,mode:D,ride:'計程車約 15 分；或市電 湯の川 → 五稜郭公園前，約 20 分再走 10 分',note:'天黑前上塔，從上面看星形的五稜郭，天黑後「五稜星の夢」燈飾亮起來，整個星形會發光。塔門票大約 1,000 日圓，17:50 停止售票、18:00 關。燈飾去年亮到 19:00，下塔後可以到公園裡近看。',snacks:[{n:'五稜郭塔 塔內霜淇淋',q:'五稜郭タワー',d:'塔裡賣新選組彈珠汽水口味的霜淇淋，上塔順便吃。'}]},
   {name:'五島軒本店（晚餐）',q:'五島軒本店 レストラン雪河亭',time:'18:30',stay:60,mode:T,trmin:'20',ride:'市電 五稜郭公園前 → 十字街，約 15 分，再走約 5 分',note:'【必吃】函館咖哩：五島軒是 1879 年開業的老字號洋食店，明治風格的西式咖哩是函館名物。本店餐廳晚上大約 8 點左右最後點餐，出發前確認營業時間。'},
   {name:'Hasegawa Store 灣區店（宵夜）',q:'ハセガワストア ベイエリア店',time:'19:40',stay:15,mode:W,ride:'走路約 5 分',note:'【必吃】函館在地便利商店的「烤雞串便當（やきとり弁当）」：雖然叫烤雞串，其實是豬肉串，鋪在白飯上、刷醬汁，現點現烤。吃得下就買一個當宵夜。'},
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'20:05',mode:T,trmin:'15',ride:'市電 十字街 → 函館駅前約 5 分；或走路約 20 分'}]},
@@ -220,14 +221,14 @@ const PLAN={rev:12,days:[
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'07:30',stay:0,note:'退房，帶著行李出門。'},
   {name:'函館朝市 駅二市場（早餐）',q:'函館朝市 駅二市場',time:'07:35',stay:45,mode:W,ride:'走路約 5 分',note:'前一天吃過的話可以換一家。也可以在函館站買鐵路便當「いかめし」（花枝裡塞糯米，北海道最有名的鐵路便當之一）帶上車吃。',alt:'不想吃海鮮：函館站內的便當店、咖啡廳'},
   {name:'函館車站',q:'函館駅',time:'08:30',stay:30,mode:W,ride:'走路約 3 分',note:'搭北斗 5 號 08:56 發車。用 Klook 的 QR code 在指定席售票機取票，行李放車廂前後的行李區。'},
-  {name:'札幌車站',q:'札幌駅',time:'12:41',stay:20,mode:T,ride:'特急北斗 5 號（函館 08:56 發 → 札幌 12:41 到，3 小時 45 分）。下雪天容易誤點，出發前看 JR 運行狀況',note:'Klook 買的票：當天提早 20 分到函館站，用 QR code 在指定席售票機取票。'},
-  {name:'KOKO HOTEL 札幌大通',q:'KOKO HOTEL 札幌大通',time:'13:10',stay:10,mode:T,trmin:'15',ride:'地下鐵南北線 さっぽろ → 大通 1 站，走約 4 分；拖行李可搭計程車約 10 分',note:'札幌三晚都住這間（12/5–12/8）。地址：札幌市中央區南 1 條西 6-8-1，電話 011-200-6720。還沒到 15:00 入住時間，先請櫃台寄放行李。'},
+  {name:'札幌車站',q:'札幌駅',time:'12:41',stay:20,mode:T,ride:'特急北斗 5 號（函館 08:56 發 → 札幌 12:41 到，3 小時 45 分）。下雪天容易誤點，出發前看 JR 運行狀況',note:'Klook 買的票：當天提早 20 分到函館站，用 QR code 在指定席售票機取票。',snacks:[{n:'札幌農學校 JR 札幌站店',q:'札幌農学校 JR札幌駅店',d:'現烤餅乾夾紅豆奶油，1 個 311 日圓，在 Stellar Place CENTER 1 樓。'}]},
+  {name:'KOKO HOTEL 札幌大通',q:'KOKO HOTEL 札幌大通',time:'13:10',stay:10,mode:T,trmin:'15',ride:'地下鐵南北線 さっぽろ → 大通 1 站，走約 4 分；拖行李可搭計程車約 10 分',note:'札幌三晚都住這間（12/5–12/8）。地址：札幌市中央區南 1 條西 6-8-1，電話 011-200-6720。還沒到 15:00 入住時間，先請櫃台寄放行李。',snacks:[{n:'別海牛奶站（Milk Stand）',q:'別海のミルクスタンド 札幌',d:'別海牛奶做的奶昔 500 日圓，就在飯店旁邊（南 1 條西 5 丁目）。'}]},
   {name:'湯咖哩 GARAKU（午餐）',q:'スープカレー GARAKU',time:'13:25',stay:60,mode:W,ride:'走路約 7 分',note:'【必吃】札幌湯咖哩：清爽的咖哩湯配大塊蔬菜和雞腿，可以選辣度。GARAKU 是人氣名店，常要排隊，入口在地下室。',alt:'排太久就換附近的另一家人氣湯咖哩「Suage+（スアゲプラス）」，走路約 10 分'},
   {name:'札幌市時計台',q:'札幌市時計台',time:'14:40',stay:15,mode:W,ride:'走路約 10 分',note:'札幌的地標，白色木造鐘樓，在外面拍照就好。'},
-  {name:'赤れんが庁舎（北海道廳舊本廳舍）',q:'北海道庁旧本庁舎 赤れんが庁舎',time:'15:05',stay:50,mode:W,ride:'走路約 8 分',note:'【新】2025 年 7 月整修完重新開放的紅磚建築，入館 300 日圓、開到 21:00。裡面有北海道歷史展示、伴手禮店，還有白色戀人的赤れんが限定甜點店。'},
+  {name:'赤れんが庁舎（北海道廳舊本廳舍）',q:'北海道庁旧本庁舎 赤れんが庁舎',time:'15:05',stay:50,mode:W,ride:'走路約 8 分',note:'【新】2025 年 7 月整修完重新開放的紅磚建築，入館 300 日圓、開到 21:00。裡面有北海道歷史展示、伴手禮店，還有白色戀人的赤れんが限定甜點店。',snacks:[{n:'THE BUTTER（赤れんがテラス）',q:'THE BUTTER 赤れんがテラス',d:'現做奶油配馬鈴薯，M 702 日圓，在赤れんが庁舎對面的商場 1 樓。'},{n:'六花亭 札幌本店',q:'六花亭 札幌本店',d:'葡萄乾奶油夾心冰淇淋版「マルセイアイスサンド」320 日圓，走路約 5 分。'}]},
   {name:'札幌電視塔（看夜景）',q:'さっぽろテレビ塔',time:'16:10',stay:45,mode:W,ride:'走路約 12 分',note:'16:00 左右天黑，這時上展望台剛好看到下面大通公園的燈飾亮起來。門票大約 1,000 日圓。'},
   {name:'大通公園（白色燈樹節＋聖誕市集）',q:'大通公園',time:'17:00',stay:60,mode:W,ride:'電視塔就在大通公園東邊，走下來就到',note:'白色燈樹節：整條大通公園都是燈飾。2 丁目有「慕尼黑聖誕市集」，可以喝熱紅酒、吃德國香腸、買聖誕裝飾。'},
-  {name:'狸小路商店街',q:'狸小路商店街',time:'18:10',stay:50,mode:W,ride:'走路約 5 分',note:'有屋頂的商店街，藥妝、唐吉訶德、扭蛋都在這裡，晚上也開，就在飯店旁邊，買的東西可以先拿回飯店。'},
+  {name:'狸小路商店街',q:'狸小路商店街',time:'18:10',stay:50,mode:W,ride:'走路約 5 分',note:'有屋頂的商店街，藥妝、唐吉訶德、扭蛋都在這裡，晚上也開，就在飯店旁邊，買的東西可以先拿回飯店。',snacks:[{n:'漁師のにぎりめし',q:'漁師のにぎりめし 狸小路',d:'2026 年 5 月新開，羽根焼飯糰＋高湯套餐 660 日圓，狸小路 4 丁目。'},{n:'KINOTOYA BAKE ポールタウン店',q:'KINOTOYA BAKE ポールタウン店',d:'現烤卡士達蘋果派 500 日圓，在大通地下街。'},{n:'Rain coffee stand',q:'Rain coffee stand moyuk SAPPORO',d:'濃縮咖啡檸檬氣泡 620 日圓起，在 moyuk SAPPORO 1 樓。'}]},
   {name:'成吉思汗烤肉 だるま 本店（晚餐）',q:'ジンギスカン だるま 本店',time:'19:05',stay:75,mode:W,ride:'走路約 10 分',note:'【必吃】成吉思汗烤羊肉：在凸起的鐵鍋上烤羊肉和洋蔥。だるま是薄野最有名的老店，不能訂位，晚一點去排隊比較短。衣服會有烤肉味，外套可以請店家給袋子裝。',alt:'排太久就去「北海道炸豬排 恭平」（狸小路附近），或だるま 4・4 店、6・4 店'},
   {name:'KOKO HOTEL 札幌大通',q:'KOKO HOTEL 札幌大通',time:'20:30',mode:W,ride:'走路約 10 分',note:'入住。明天 07:30 出門去一日遊集合，早點睡。'}]},
  {date:'12/6',week:'日',title:'登別・洞爺湖一日遊',city:'札幌出發',stops:[
@@ -247,7 +248,7 @@ const PLAN={rev:12,days:[
   {name:'白色戀人公園',q:'白い恋人パーク',time:'10:45',stay:85,mode:T,ride:'地下鐵東西線 圓山公園 → 宮の沢（終點）約 10 分，下車走約 7 分',note:'10:00–19:00，付費區入館 1,200 日圓、16:30 停止入場。今年是白色戀人 50 週年：聖誕燈飾、限定「白色戀人霜淇淋 50th」（650 日圓）。午餐留到小樽。'},
   {name:'JR 手稲站',q:'手稲駅',time:'12:15',stay:5,mode:D,ride:'計程車約 15 分，大約 2,500 日圓上下',note:'在這裡轉 JR 去小樽，比全程搭計程車省很多。'},
   {name:'若雞時代 なると本店（午餐）',q:'若鶏時代なると 本店',time:'13:10',stay:60,mode:T,trmin:'40',ride:'JR 快速 手稲 → 小樽約 25 分，出站走約 8 分',note:'【必吃】小樽炸半雞（若鶏半身揚げ）：外皮酥脆、肉很多汁，小樽人的靈魂食物。11:00–21:00 營業。很大份，兩人分一份，留肚子給甜點和壽司。'},
-  {name:'堺町通（北一硝子・LeTAO・北菓樓）',q:'堺町通り 小樽',time:'14:20',stay:110,mode:D,ride:'計程車約 5 分；或走路約 20 分',note:'【必吃】LeTAO 本店「雙層起司蛋糕」（二樓可內用）、北菓樓的泡芙。北一硝子三號館是點了 167 盞煤油燈的咖啡廳，音樂盒堂也在這條。很多店傍晚就關，先逛這裡。'},
+  {name:'堺町通（北一硝子・LeTAO・北菓樓）',q:'堺町通り 小樽',time:'14:20',stay:110,mode:D,ride:'計程車約 5 分；或走路約 20 分',note:'【必吃】LeTAO 本店「雙層起司蛋糕」（二樓可內用）、北菓樓的泡芙。北一硝子三號館是點了 167 盞煤油燈的咖啡廳，音樂盒堂也在這條。很多店傍晚就關，先逛這裡。',snacks:[{n:'かま栄 工場直売店',q:'かま栄 工場直売店 小樽',d:'小樽老字號魚板店，炸魚漿麵包「パンロール」、香腸魚板捲，09:00–19:00。'},{n:'LeTAO ショコラティエ 小樽本店',q:'ヌーベルバーグ ルタオ ショコラティエ 小樽本店',d:'濃巧克力霜淇淋 450 日圓，09:00–18:00。'},{n:'いか太郎本舗',q:'いか太郎本舗 小樽',d:'現烤魷魚，邊走邊吃。'}]},
   {name:'小樽運河',q:'小樽運河',time:'16:15',stay:35,mode:W,ride:'走路約 10 分',note:'天黑時煤氣燈一盞盞亮起來，淺草橋一帶是經典拍照位置。'},
   {name:'政壽司本店（晚餐）',q:'政寿司 本店 小樽',time:'17:00',stay:75,mode:W,ride:'走路約 10 分',note:'【必吃】小樽壽司：名物「烏賊素麵」＋當季握壽司（海膽、牡丹蝦、扇貝）。晚餐 17:00 開門，週三公休（12/7 週一有開）。先上官網看能不能訂位。'},
   {name:'札幌站（買伴手禮）',q:'札幌駅',time:'19:10',stay:55,mode:T,trmin:'50',ride:'走路到小樽站約 10 分，JR 快速 小樽 → 札幌約 35 分',note:'最後一晚把伴手禮買齊：大丸百貨地下、Stellar Place。白色戀人、ROYCE 生巧克力、六花亭、北菓樓、Kinotoya 起司塔。生巧克力要冷藏。'},
@@ -257,7 +258,7 @@ const PLAN={rev:12,days:[
   {name:'KOKO HOTEL 札幌大通',q:'KOKO HOTEL 札幌大通',time:'08:15',stay:0,note:'回程星宇 JX319：新千歲 16:00 起飛 → 台中 19:55。'},
   {name:'二條市場（早餐）',q:'二条市場',time:'08:30',stay:60,mode:W,ride:'走路約 12 分；或地下鐵東西線 大通 → バスセンター前',note:'【必吃】最後一頓海鮮丼：海膽、鮭魚卵、螃蟹。市場一早就開，很多店只收現金。'},
   {name:'KOKO HOTEL 札幌大通',q:'KOKO HOTEL 札幌大通',time:'09:50',stay:60,mode:W,ride:'走路約 12 分',note:'整理行李、11:00 前退房。生巧克力、起司塔這類要冷藏的伴手禮問店家要不要託運。'},
-  {name:'札幌車站',q:'札幌駅',time:'11:15',stay:30,mode:T,trmin:'10',ride:'地下鐵南北線 大通 → さっぽろ 1 站；拖行李可搭計程車約 10 分',note:'伴手禮還沒買齊可以在這裡補。'},
+  {name:'札幌車站',q:'札幌駅',time:'11:15',stay:30,mode:T,trmin:'10',ride:'地下鐵南北線 大通 → さっぽろ 1 站；拖行李可搭計程車約 10 分',note:'伴手禮還沒買齊可以在這裡補。',snacks:[{n:'札幌農學校 JR 札幌站店',q:'札幌農学校 JR札幌駅店',d:'最後補買現烤餅乾，Stellar Place CENTER 1 樓。'}]},
   {name:'新千歲機場 國內線航廈（午餐）',q:'新千歳空港 国内線ターミナル',time:'12:30',stay:60,mode:T,trmin:'45',ride:'JR 快速 Airport 札幌 → 新千歲機場約 37 分，1,230 日圓，刷 Suica。大約每 12 分一班',note:'【必吃】3 樓「北海道拉麵道場」吃札幌味噌拉麵（12/6 晚上改吃鰻魚了，味噌拉麵在這裡補）；2 樓伴手禮街、ROYCE 巧克力工廠。下雪天 JR 可能誤點，出門前看運行狀況。'},
   {name:'新千歲機場 國際線航廈',q:'新千歳空港 国際線ターミナル',time:'13:30',stay:0,mode:W,ride:'國內線和國際線航廈之間走連絡通道約 10 分',note:'起飛前 2.5 小時到。先去海關的退稅確認機台掃護照，再辦登機、託運。星宇 JX319 16:00 起飛。'}]}
 ]};
@@ -288,6 +289,8 @@ if(data.rev<11){const k=data.days.findIndex(d=>d.date==='12/5'),pd=PLAN.days.fin
   data.rev=11;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<12){['12/6','12/8'].forEach(dt=>{const k=data.days.findIndex(d=>d.date===dt),pd=PLAN.days.find(d=>d.date===dt);if(k>=0&&pd)data.days[k]=clone(pd)});
   data.rev=12;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+if(data.rev<13){data.days.forEach(d=>{const pd=PLAN.days.find(x=>x.date===d.date);if(!pd)return;d.stops.forEach(st=>{const ps=pd.stops.find(x=>x.q===st.q&&x.name===st.name);if(ps&&ps.snacks)st.snacks=ps.snacks})});
+  data.rev=13;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<3){data.days.forEach(d=>{const pd=PLAN.days.find(x=>x.date===d.date);if(!pd)return;
   d.stops.forEach(s=>{if(s.stay!=null)return;const ps=pd.stops.find(x=>x.q===s.q&&x.name===s.name);if(ps&&ps.stay!=null)s.stay=ps.stay})});
   data.rev=3;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
@@ -418,6 +421,7 @@ function render(){
       ${s.stay!=null&&s.stay!==''?`<div class="stay">停留 ${+s.stay?fmt(+s.stay):'不停留'}${tm(s.time)!=null&&+s.stay?` · ${hm(tm(s.time)+ +s.stay)} 離開`:''}</div>`:''}
       ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
       ${s.alt?`<div class="alt"><span class="k">備案</span>${esc(s.alt)}</div>`:''}
+      ${(s.snacks||[]).length?`<div class="alt snk"><span class="k">附近小吃</span>${s.snacks.map(x=>`<div class="snk-i"><a href="${place(x.q)}" target="_blank" rel="noopener">📍${esc(x.n)}</a> ${esc(x.d)}</div>`).join('')}</div>`:''}
       ${s.warn?`<div class="warn">${esc(s.warn)}</div>`:''}
       <div class="row"><a class="btn" target="_blank" rel="noopener" href="${place(q)}">地圖</a>
       <a class="btn" target="_blank" rel="noopener" href="${dir('',q,i>0?m:T)}">從我這裡出發</a></div></div></div>`;
