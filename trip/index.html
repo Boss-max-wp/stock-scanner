@@ -195,7 +195,7 @@ textarea{min-height:56px;resize:vertical}
 <script>
 const KEY='hokkaido-trip-v2';
 const T='transit',W='walking',D='driving';
-const PLAN={rev:11,days:[
+const PLAN={rev:12,days:[
  {date:'12/3',week:'四',title:'抵達函館・煙火・夜景',city:'函館',stops:[
   {name:'函館機場',q:'函館空港',time:'16:30',note:'入境＋領行李大約 30–45 分。出關後在機場買點小東西墊胃，正餐要到 18:20 才吃。計程車招呼站在入境大廳出口外。'},
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'17:35',mode:D,ride:'計程車約 18–20 分，車資大約 3,000 日圓上下',note:'只放行李、拿保暖衣物（帽子、手套），10 分鐘內出門。請櫃台幫忙叫車，或到函館站前的計程車排班處搭。'},
@@ -284,10 +284,10 @@ if(data.rev<9){const k=data.days.findIndex(d=>d.date==='12/6'),pd=PLAN.days.find
   data.rev=9;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<10){['12/5','12/6','12/7','12/8'].forEach(dt=>{const k=data.days.findIndex(d=>d.date===dt),pd=PLAN.days.find(d=>d.date===dt);if(k>=0&&pd)data.days[k]=clone(pd)});
   data.rev=10;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
-if(data.rev<11){['12/6','12/8'].forEach(dt=>{const k=data.days.findIndex(d=>d.date===dt),pd=PLAN.days.find(d=>d.date===dt);if(k>=0&&pd)data.days[k]=clone(pd)});
-  data.rev=11;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<11){const k=data.days.findIndex(d=>d.date==='12/5'),pd=PLAN.days.find(d=>d.date==='12/5');if(k>=0&&pd)data.days[k]=clone(pd);
   data.rev=11;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+if(data.rev<12){['12/6','12/8'].forEach(dt=>{const k=data.days.findIndex(d=>d.date===dt),pd=PLAN.days.find(d=>d.date===dt);if(k>=0&&pd)data.days[k]=clone(pd)});
+  data.rev=12;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<3){data.days.forEach(d=>{const pd=PLAN.days.find(x=>x.date===d.date);if(!pd)return;
   d.stops.forEach(s=>{if(s.stay!=null)return;const ps=pd.stops.find(x=>x.q===s.q&&x.name===s.name);if(ps&&ps.stay!=null)s.stay=ps.stay})});
   data.rev=3;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
