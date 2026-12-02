@@ -195,7 +195,7 @@ textarea{min-height:56px;resize:vertical}
 <script>
 const KEY='hokkaido-trip-v2';
 const T='transit',W='walking',D='driving';
-const PLAN={rev:8,days:[
+const PLAN={rev:9,days:[
  {date:'12/3',week:'四',title:'抵達函館・煙火・夜景',city:'函館',stops:[
   {name:'函館機場',q:'函館空港',time:'16:30',note:'入境＋領行李大約 30–45 分。出關後在機場買點小東西墊胃，正餐要到 18:20 才吃。計程車招呼站在入境大廳出口外。'},
   {name:'Flex Stay Inn 函館站前',q:'フレックステイイン函館駅前',time:'17:35',mode:D,ride:'計程車約 18–20 分，車資大約 3,000 日圓上下',note:'只放行李、拿保暖衣物（帽子、手套），10 分鐘內出門。請櫃台幫忙叫車，或到函館站前的計程車排班處搭。'},
@@ -228,8 +228,8 @@ const PLAN={rev:8,days:[
   {name:'大通公園（白色燈樹節＋聖誕市集）',q:'大通公園',time:'17:15',stay:55,mode:W,ride:'電視塔就在大通公園東邊，走下來就到',note:'白色燈樹節：整條大通公園都是燈飾。2 丁目有「慕尼黑聖誕市集」，可以喝熱紅酒、吃德國香腸、買聖誕裝飾（往年開到 12/25）。'},
   {name:'成吉思汗烤肉 だるま 本店（晚餐）',q:'ジンギスカン だるま 本店',time:'18:25',stay:75,mode:W,ride:'走路約 15 分；或地下鐵南北線 大通 → すすきの 1 站',note:'【必吃】成吉思汗烤羊肉：在中間凸起的鐵鍋上烤羊肉，旁邊烤洋蔥。だるま是薄野最有名的老店，店小、不能訂位，晚餐時間常排很久。衣服會有烤肉味，外套可以請店家給袋子裝。',alt:'排太久就去原本排的「北海道炸豬排 恭平」，在狸小路附近；或去だるま的其他分店（4・4 店、6・4 店都在附近）'}]},
  {date:'12/6',week:'日',title:'登別・洞爺湖一日遊',city:'札幌出發',stops:[
-  {name:'MYSTAYS 札幌中島公園酒店',q:'ホテルマイステイズ札幌中島公園',time:'07:30',stay:0,note:'已報名 KKday「登別洞爺湖巴士一日遊｜大巴團」（Yamato travel）。集合時間、地點看 KKday 憑證，提早 10 分鐘到，過時間團不會等。'},
-  {name:'一日遊集合點（看憑證）',q:'札幌駅',time:'08:00',stay:10,mode:T,ride:'地下鐵南北線 中島公園 → さっぽろ 約 7 分',warn:'集合時間和地點還沒填，打開 KKday「查看憑證」確認後改這站。'},
+  {name:'MYSTAYS 札幌中島公園酒店',q:'ホテルマイステイズ札幌中島公園',time:'07:30',stay:0,note:'已報名 KKday「登別洞爺湖巴士一日遊｜大巴團」（Yamato travel）。過了集合時間團不會等，憑證先打開。'},
+  {name:'大通公園 希望之像（集合）',q:'希望の像 大通公園',time:'07:40',stay:20,mode:T,trmin:'10',ride:'地下鐵南北線 中島公園 → 大通，2 站約 4 分，往大通公園西 1 丁目走約 5 分',note:'集合 07:50、出發 08:00。比札幌站北口（07:40 集合）晚 10 分鐘，也離飯店比較近。提早 10 分鐘到。',alt:'另一個集合點：JR 札幌站北口巴士停車場，07:40 集合、07:50 出發'},
   {name:'登別地獄谷',q:'登別地獄谷',time:'10:00',stay:60,mode:D,ride:'跟團遊覽車',note:'整片冒煙的火山谷，木棧道很滑，穿防滑鞋。'},
   {name:'昭和新山・熊牧場',q:'昭和新山熊牧場',time:'12:00',stay:60,mode:D,ride:'跟團遊覽車',note:'昭和新山旁邊就是熊牧場，自由時間夠的話可以去看熊、餵熊。'},
   {name:'洞爺湖',q:'洞爺湖',time:'13:30',stay:90,mode:D,ride:'跟團遊覽車',note:'行程內含 Lake Hill Farm（霜淇淋有名）、洞爺湖展望台、Snow World Toya，實際順序照導遊。'},
@@ -273,6 +273,8 @@ if(data.rev<7){const k=data.days.findIndex(d=>d.date==='12/5'),pd=PLAN.days.find
   data.rev=7;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<8){['12/6','12/7'].forEach(dt=>{const k=data.days.findIndex(d=>d.date===dt),pd=PLAN.days.find(d=>d.date===dt);if(k>=0&&pd)data.days[k]=clone(pd)});
   data.rev=8;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+if(data.rev<9){const k=data.days.findIndex(d=>d.date==='12/6'),pd=PLAN.days.find(d=>d.date==='12/6');if(k>=0&&pd)data.days[k]=clone(pd);
+  data.rev=9;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 if(data.rev<3){data.days.forEach(d=>{const pd=PLAN.days.find(x=>x.date===d.date);if(!pd)return;
   d.stops.forEach(s=>{if(s.stay!=null)return;const ps=pd.stops.find(x=>x.q===s.q&&x.name===s.name);if(ps&&ps.stay!=null)s.stay=ps.stay})});
   data.rev=3;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
@@ -288,6 +290,7 @@ const legMode=s=>allMode!=='plan'?allMode:(s.pick||s.mode||T);
 /* ---- 每段路的時間 ---- */
 // 各地點座標（大約位置）
 const COORD={
+ '希望の像 大通公園':[43.0605,141.3560],
  'すすきの ラーメン横丁':[43.0548,141.3537],'もいわ山ロープウェイ':[43.0441,141.3226],'パフェ、珈琲、酒、佐藤 本店':[43.0590,141.3530],'昭和新山熊牧場':[42.5430,140.8650],'洞爺湖':[42.5650,140.8180],
  'ジンギスカン だるま 本店':[43.0533,141.3555],
  'ハセガワストア ベイエリア店':[41.7682,140.7193],'五島軒本店 レストラン雪河亭':[41.7643,140.7138],'手稲駅':[43.1225,141.2455],'若鶏時代なると 本店':[43.1972,140.9962],'堺町通り 小樽':[43.1928,141.0058],'パフェ、珈琲、酒、佐藤':[43.0560,141.3522],'すすきの駅':[43.0554,141.3530],
