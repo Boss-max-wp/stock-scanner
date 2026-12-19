@@ -1,7 +1,7 @@
 // 候選型態：季線上頭肩底突破頸線（只做多）
 // 白話：季線往上，股價整理時走出三個低點：左肩、頭（最低）、右肩，兩個肩膀差不多高、頭比兩肩低；
 // 中間兩個反彈高點裡較高的那個當「頸線」，今天紅K第一次收盤突破頸線。
-// 停損：右肩低點下方。目標：2 倍停損距離。
+// 停損：今天低點和頸線下 2% 取較低者（跌回頸線下＝突破失敗），但不低於右肩低點。目標：2 倍停損距離。
 // 找法：先列出「轉折低點」（比前後各 2 天都低，所以至少要過 2 天才算確認，沒有偷看未來），再配對。
 module.exports = {
   key: 'ihs_ma60',
@@ -49,7 +49,7 @@ module.exports = {
       if (body < mb) fails.push(`紅K實體只有 ${body.toFixed(1)}%（要 ${mb.toFixed(1)}%）`);
       if (cs < 0.6) fails.push('收盤沒有收在當天高檔');
       if (fails.length > 1) continue;
-      const lo = H.minL(f.r, s), stop = lo * 0.995, risk0 = C[s] - stop;
+      const lo = Math.max(H.minL(f.r, s), Math.min(L[s], f.neck * 0.98)), stop = lo * 0.995, risk0 = C[s] - stop;
       if (!(risk0 > 0) || risk0 / C[s] > 0.10 || risk0 / C[s] < 0.015) continue;
       const pl = H.plan(s, stop, C[s] + 2 * risk0);
       const checks = [
