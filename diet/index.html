@@ -282,6 +282,56 @@ async function rTest(){GT.busy=true;GT.msg="";render();
 let leftIdx=-1;const MF={file:null,url:""};
 function curW(){const W=S.weights.slice().sort((a,b)=>a.d<b.d?-1:1);return W.length?W[W.length-1].w:S.profile.w}
 
+function avg(L){return L.length?L.reduce((a,x)=>a+x,0)/L.length:null}
+// 以 d 為最後一天，往前 7 天內的體重平均
+function wAvg(d){const from=shift(d,-6);return avg(S.weights.filter(x=>x.d>=from&&x.d<=d).map(x=>x.w))}
+function bmiOf(w){const h=S.profile.h/100;return w/(h*h)}
+function safety(){const p=S.profile;if(p.goal!=="lose"&&p.goal!=="recomp")return "";
+  if(p.age<18)return "未滿 18 歲還在發育，不建議自己減重。請先問醫生或營養師。";
+  const b=bmiOf(wAvg(today())||curW());
+  if(b<18.5)return "現在的 BMI 是 "+r1(b)+"，已經低於 18.5（過瘦），不建議再減。可以把目標改成「維持」。";
+  if(bmiOf(p.goalW)<18.5)return "目標 "+p.goalW+" kg 的 BMI 只有 "+r1(bmiOf(p.goalW))+"，低於 18.5（過瘦）。建議目標至少 "+Math.ceil(18.5*p.h*p.h/1000)/10+" kg。";
+  return ""}
+// 只看已經過完的 7 天（到昨天），跟再前面 7 天比
+function weekly(){const end=shift(today(),-1),ds=[];for(let i=0;i<7;i++)ds.push(shift(end,-i));const p=S.profile;
+  const L=ds.filter(d=>peek(d).food.length),T=targets();
+  const now=wAvg(end),old=wAvg(shift(end,-7));
+  const r={from:ds[6],to:end,logged:L.length,wn:S.weights.filter(x=>x.d>=ds[6]&&x.d<=end).length,now,old,diff:now!=null&&old!=null?now-old:null,
+    k:avg(L.map(d=>totals(peek(d).food).k)),b:avg(L.map(d=>budget(d).k)),pr:avg(L.map(d=>totals(peek(d).food).p)),
+    st:avg(ds.map(d=>peek(d).st).filter(x=>x>0))};
+  const cut=p.goal==="lose"||p.goal==="recomp",safe=safety();
+  if(safe)r.tip=safe;
+  else if(r.logged<5)r.tip="這 7 天只記了 "+r.logged+" 天。下週先不管吃多少，目標是記滿 5 天，拍一張照就算。";
+  else if(cut&&r.diff!=null&&r.diff<-Math.max(1,now*0.01))r.tip="一週掉了 "+r1(-r.diff)+" kg，有點太快，容易掉肌肉。下週每天多吃 200 kcal 左右，優先加蛋白質。";
+  else if(cut&&r.k<r.b*0.75)r.tip="平均只吃了可吃熱量的 "+Math.round(r.k/r.b*100)+"%，吃太少很難撐久。下週把每天吃到接近目標。";
+  else if(r.wn<3)r.tip="這 7 天只量了 "+r.wn+" 次體重，看不出趨勢。下週早上起床量，至少 3 次。";
+  else if(cut&&r.k>r.b*1.05)r.tip="平均每天超過 "+Math.round(r.k-r.b)+" kcal。下週只改一件事：先把含糖飲料換成無糖。";
+  else if(cut&&r.diff!=null&&r.diff>-0.1)r.tip="吃的有達標，但體重還沒動。水分常會蓋住變化，先照原本的吃法再看一週，順便檢查醬料、飲料有沒有漏記。";
+  else if(r.pr<T.t.p*0.8)r.tip="蛋白質平均 "+Math.round(r.pr)+" g，目標是 "+T.t.p+" g。下週每天多加一份：茶葉蛋、無糖豆漿或雞胸肉。";
+  else if(cut&&r.st!=null&&r.st<6000)r.tip="吃得很穩。平均走 "+Math.round(r.st).toLocaleString()+" 步，下週每天多走 1,000 步（大約 10 分鐘）就好。";
+  else r.tip="做得很好，下週照這樣繼續，不用再加新規則。";
+  return r}
+/* ---------- 手錶／健康 App 匯入（捷徑帶進來） ---------- */
+// 格式：s2026-12-22=8123（步數） w2026-12-22=60.2（體重 kg） a2026-12-22=1500（喝水 ml），中間隔開就好
+function importHK(txt){const re=/([swa])\s*(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\s*=\s*([\d,]+(?:\.\d+)?)/gi;let m,n={s:0,w:0,a:0};const td=today(),lo=shift(td,-180);
+  while((m=re.exec(txt))){const k=m[1].toLowerCase(),d=m[2]+"-"+pad(+m[3])+"-"+pad(+m[4]),v=+m[5].replace(/,/g,"");
+    if(+m[3]<1||+m[3]>12||+m[4]<1||+m[4]>31||d>td||d<lo||!isFinite(v))continue;
+    if(k==="s"&&v>0&&v<=100000){day(d).st=Math.round(v);n.s++}
+    else if(k==="a"&&v>0&&v<=10000){day(d).wa=Math.round(v);n.a++}
+    else if(k==="w"&&v>=30&&v<=250){S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,w:r1(v)});n.w++}}
+  if(n.s+n.w+n.a){if(n.w)S.profile.w=curW();S.hkAt=Date.now();save()}
+  return n}
+function hkMsg(n){const L=[];if(n.w)L.push("體重");if(n.s)L.push("步數");if(n.a)L.push("喝水");return L.length?"已更新"+L.join("、"):"沒有讀到健康資料，檢查捷徑設定"}
+function fromHash(){if(!/^#hk=/.test(location.hash))return;let t=location.hash.slice(4);try{t=decodeURIComponent(t)}catch(e){}
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
+  const n=importHK(t);render();toast(hkMsg(n))}
+// 開了好幾個分頁時，回到舊分頁先讀最新資料，避免把新紀錄蓋掉
+function reloadIfNewer(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const o=JSON.parse(raw);if((o.updatedAt||0)>(S.updatedAt||0)){S=fix(Object.assign(blank(),o));render()}}catch(e){}}
+window.addEventListener("storage",e=>{if(e.key===KEY)reloadIfNewer()});
+window.addEventListener("pageshow",reloadIfNewer);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)reloadIfNewer()});
+window.addEventListener("hashchange",fromHash);
+
 /* ---------- 拍照分析 ---------- */
 let sampleFn=null,imgOK=false;const PH={file:null,url:"",busy:false,res:null,err:"",note:""};
 let viaClaude=false;
@@ -391,6 +441,7 @@ function vToday(){let h="";
    +'<div class="hero"><div><div class="muted">'+(left>=0?"還可以吃":"已經超過")+'</div><div class="big" style="color:'+(left<0?"var(--bad)":"var(--ink)")+'">'+Math.abs(left)+'<small> kcal</small></div>'
    +'<div class="muted num">已吃 '+Math.round(t.k)+' / '+B.k+'（目標 '+T.k+(B.ex?' ＋ 運動 '+B.ex:'')+'）</div></div>'+ring(t.k,B.k)+'</div>'
    +'<div class="muted num">🌙 基礎代謝 '+B.T.bmr+' kcal　⚡ 每日消耗 '+B.T.tdee+' kcal</div>'
+   +(D.st||D.wa?'<div class="muted num">'+[D.st?"👟 "+D.st.toLocaleString()+" 步":"",D.wa?"💧 "+D.wa.toLocaleString()+" ml":""].filter(Boolean).join("　")+'</div>':'')
    +'<div class="minis">'+mini("蛋白質",t.p,T.p,"var(--accent)")+mini("碳水",t.c,Math.round(T.c+B.ex/4),"#d9a520")+mini("脂肪",t.f,T.f,"var(--peach)")+'</div>'
    +'<details><summary>纖維、鈉、糖</summary><div class="nut" style="margin-top:8px">'+[["fb","膳食纖維","g"],["na","鈉","mg"],["su","糖","g"]].map(([k,n,u])=>{const lim=k!=="fb";const tg=T[k];const pct=tg?t[k]/tg*100:0;
     return '<div><div class="lab"><b>'+n+'</b><span class="num">'+Math.round(t[k])+' / '+tg+' '+u+(lim?" 上限":"")+'</span></div><div class="bar '+(lim?(pct>100?"over":"lim"):"")+'"><div style="width:'+Math.min(100,pct)+'%"></div></div></div>'}).join("")+'</div></details>'
@@ -445,12 +496,19 @@ function vTrend(){const T=targets();const days=[];for(let i=6;i>=0;i--)days.push
   const rows=days.map(d=>({d,k:totals(peek(d).food).k,b:budget(d).k,v:verdict(d),has:peek(d).food.length>0}));
   const logged=rows.filter(r=>r.has);const ok=logged.filter(r=>r.v.cls==="good"||(r.d===today()&&r.v.cls===""&&r.has)).length;
   const avg=logged.length?Math.round(logged.reduce((a,r)=>a+r.k,0)/logged.length):0;
-  let h='<div class="card"><h2>近 7 天</h2><div class="grid3"><div class="stat"><span class="muted">有記錄</span><b>'+logged.length+'</b><span class="muted">天</span></div><div class="stat"><span class="muted">達成</span><b>'+ok+'</b><span class="muted">天</span></div><div class="stat"><span class="muted">平均攝取</span><b>'+avg+'</b><span class="muted">kcal</span></div></div>'+barChart(rows)
+  const R=weekly(),sg=x=>(x>0?"＋":x<0?"－":"")+r1(Math.abs(x));
+  let h='<div class="card"><h2>每週檢討</h2><div class="muted num">'+R.from.slice(5).replace("-","/")+' ～ '+R.to.slice(5).replace("-","/")+'</div>'
+   +'<div class="grid2"><div class="stat"><span class="muted">平均體重</span><b>'+(R.now==null?"—":r1(R.now))+'</b><span class="muted">'+(R.diff==null?"kg":"kg，比前一週 "+(r1(Math.abs(R.diff))?sg(R.diff):"持平"))+'</span></div>'
+   +'<div class="stat"><span class="muted">平均攝取</span><b>'+(R.k==null?"—":Math.round(R.k))+'</b><span class="muted">'+(R.b==null?"kcal":"/ 可吃 "+Math.round(R.b)+" kcal")+'</span></div>'
+   +'<div class="stat"><span class="muted">有記錄</span><b>'+R.logged+'</b><span class="muted">/ 7 天</span></div>'
+   +'<div class="stat"><span class="muted">平均步數</span><b>'+(R.st==null?"—":Math.round(R.st).toLocaleString())+'</b><span class="muted">'+(R.st==null?"還沒連接手錶":"步 / 天")+'</span></div></div>'
+   +'<div class="sug"><b>下週只做這件事</b><br>'+esc(R.tip)+'</div></div>';
+  h+='<div class="card"><h2>近 7 天</h2><div class="grid3"><div class="stat"><span class="muted">有記錄</span><b>'+logged.length+'</b><span class="muted">天</span></div><div class="stat"><span class="muted">達成</span><b>'+ok+'</b><span class="muted">天</span></div><div class="stat"><span class="muted">平均攝取</span><b>'+avg+'</b><span class="muted">kcal</span></div></div>'+barChart(rows)
    +'<div class="legend"><span><i style="background:var(--accent)"></i>攝取</span><span><i style="background:var(--bad)"></i>超過</span><span><i style="background:var(--peach)"></i>可吃（含運動）</span></div></div>';
   const W=S.weights.slice().sort((a,b)=>a.d<b.d?-1:1);const p=S.profile;
   h+='<div class="card"><h2>體重</h2><div class="row"><label class="f" for="bwIn">今天體重 kg<input id="bwIn" inputmode="decimal" placeholder="'+curW()+'"></label><button class="btn pri" data-act="addbw" style="align-self:flex-end">記錄</button></div>'
-   +'<div class="grid3"><div class="stat"><span class="muted">現在</span><b>'+curW()+'</b><span class="muted">kg</span></div><div class="stat"><span class="muted">目標</span><b>'+p.goalW+'</b><span class="muted">kg</span></div><div class="stat"><span class="muted">還差</span><b>'+r1(Math.abs(curW()-p.goalW))+'</b><span class="muted">kg</span></div></div>'
-   +wChart(W.filter(x=>x.d>=shift(today(),-60)),p.goalW)+'<div class="muted">建議每天早上起床、上完廁所量。看的是一週的趨勢，單天差 1 kg 很正常（多半是水分）。</div></div>';
+   +'<div class="grid3"><div class="stat"><span class="muted">7 天平均</span><b>'+r1(wAvg(today())||curW())+'</b><span class="muted">今天 '+curW()+' kg</span></div><div class="stat"><span class="muted">目標</span><b>'+p.goalW+'</b><span class="muted">kg</span></div><div class="stat"><span class="muted">還差</span><b>'+r1(Math.abs((wAvg(today())||curW())-p.goalW))+'</b><span class="muted">kg</span></div></div>'
+   +wChart(W.filter(x=>x.d>=shift(today(),-60)),p.goalW)+'<div class="muted">建議每天早上起床、上完廁所量。粗線是 7 天平均，淺色點是每天的體重。看粗線就好，單天差 1 kg 很正常（多半是水分）。</div></div>';
   if(W.length)h+='<div class="card"><h3>體重紀錄</h3>'+W.slice(-8).reverse().map(x=>'<div class="li"><span class="num">'+x.d+'</span><span class="row"><b class="num">'+x.w+' kg</b><button class="btn sm ghost danger" data-act="delbw" data-d="'+x.d+'">刪除</button></span></div>').join("")+'</div>';
   return h;}
 function barChart(R){const Wd=340,Ht=150,pl=8,pb=20,pt=8;const mx=Math.max(...R.map(r=>Math.max(r.k,r.b)),1)*1.1;const bw=(Wd-pl*2)/R.length;const Y=v=>pt+(1-v/mx)*(Ht-pt-pb);
@@ -463,10 +521,11 @@ function wChart(P,goal){if(P.length<2)return '<div class="muted">記錄 2 筆以
   let lo=Math.min(goal,...P.map(p=>p.w)),hi=Math.max(goal,...P.map(p=>p.w));lo=Math.floor(lo-0.5);hi=Math.ceil(hi+0.5);
   const X=d=>pl+((new Date(d+"T12:00:00").getTime()-t0)/Math.max(1,t1-t0))*(Wd-pl-pr),Y=w=>pt+(1-(w-lo)/(hi-lo))*(Ht-pt-pb);
   let g="";for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+='<line x1="'+pl+'" x2="'+(Wd-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(pl-5)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+r1(v)+'</text>'}
-  const pts=P.map(p=>X(p.d).toFixed(1)+","+Y(p.w).toFixed(1)).join(" ");const lp=P[P.length-1];
-  return '<svg class="chart" viewBox="0 0 '+Wd+' '+Ht+'" width="100%" role="img" aria-label="體重曲線">'+g
+  const A=P.map(p=>({d:p.d,w:wAvg(p.d)}));const pts=A.map(p=>X(p.d).toFixed(1)+","+Y(p.w).toFixed(1)).join(" ");const lp=A[A.length-1];
+  const dots=P.map(p=>'<circle cx="'+X(p.d).toFixed(1)+'" cy="'+Y(p.w).toFixed(1)+'" r="2.5" fill="var(--muted)" opacity=".5"><title>'+p.d+'：'+p.w+' kg</title></circle>').join("");
+  return '<svg class="chart" viewBox="0 0 '+Wd+' '+Ht+'" width="100%" role="img" aria-label="體重 7 天平均曲線">'+g
    +'<line x1="'+pl+'" x2="'+(Wd-pr)+'" y1="'+Y(goal)+'" y2="'+Y(goal)+'" stroke="var(--peach)" stroke-width="2" stroke-dasharray="5 4"/><text x="'+(Wd-pr)+'" y="'+(Y(goal)-4)+'" text-anchor="end">目標 '+goal+'</text>'
-   +'<polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+X(lp.d)+'" cy="'+Y(lp.w)+'" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>'
+   +dots+'<polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+X(lp.d)+'" cy="'+Y(lp.w)+'" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>'
    +'<text x="'+pl+'" y="'+(Ht-6)+'">'+P[0].d.slice(5)+'</text><text x="'+(Wd-pr)+'" y="'+(Ht-6)+'" text-anchor="end">'+lp.d.slice(5)+'</text></svg>';}
 
 function vMe(){const p=S.profile,R=targets(),T=R.t;
@@ -479,6 +538,7 @@ function vMe(){const p=S.profile,R=targets(),T=R.t;
    +(p.goal!=="keep"?'<div class="f"><span>速度</span><div class="seg g3">'+[[1,"慢慢來"],[2,"一般"],[3,"積極"]].map(([k,n])=>'<button data-act="pace" data-p="'+k+'" class="'+(p.pace===k?"on":"")+'">'+n+'</button>').join("")+'</div></div>':'')
    +'<div class="f"><span>教練說話風格（每次記錄後會評論一句）</span><div class="seg g3">'+[["roast","💀 毒舌"],["gentle","🌱 溫柔"],["off","關閉"]].map(([k,n])=>'<button data-act="coach" data-c="'+k+'" class="'+(p.coach===k?"on":"")+'">'+n+'</button>').join("")+'</div></div>'
    +'<button class="btn pri full" data-act="saveP">儲存並計算</button></div>';
+  const safe=safety();if(safe)h+='<div class="card"><h3>⚠️ 先看一下</h3><div class="sug">'+esc(safe)+'</div></div>';
   let eta="";const gap=curW()-p.goalW;
   if((p.goal==="lose"||p.goal==="recomp")&&gap>0&&R.weekly<0){const wk=gap/-R.weekly;const d=new Date();d.setDate(d.getDate()+Math.round(wk*7));eta="照這個吃法，每週約減 "+r1(-R.weekly)+" kg，大約 "+Math.ceil(wk)+" 週後（"+d.getFullYear()+"/"+(d.getMonth()+1)+"）到達 "+p.goalW+" kg。"}
   else if(p.goal==="gain"&&gap<0&&R.weekly>0){const wk=-gap/R.weekly;eta="每週約增 "+r1(R.weekly)+" kg，大約 "+Math.ceil(wk)+" 週到達 "+p.goalW+" kg。"}
@@ -489,6 +549,23 @@ function vMe(){const p=S.profile,R=targets(),T=R.t;
    +'<details><summary>這些數字怎麼算的？</summary><div class="muted" style="margin-top:6px">基礎代謝 BMR（Mifflin 公式）= '+R.bmr+' kcal，是躺著不動一天消耗的熱量。乘上活動量 = 每日總消耗 '+R.tdee+' kcal。'
    +(p.goal==="lose"?"減脂：每天少吃一些，每少 7700 kcal 約減 1 kg 脂肪。":p.goal==="recomp"?"增肌減脂：只少吃一點點，蛋白質吃很多，一定要配合重訓，否則只會變成慢慢減脂。":p.goal==="gain"?"增肌：每天多吃一點，配合重訓。":"維持：吃跟消耗一樣多。")
    +'<br>蛋白質 = 體重 × '+PROT[p.goal]+' g（減脂時吃夠蛋白質才不會掉肌肉）；脂肪佔熱量 25%；剩下給碳水。纖維每 1000 kcal 約 14 g；鈉上限 2400 mg（衛福部建議）；糖指的是添加糖，上限為熱量的 10%，水果和牛奶的天然糖不用太擔心。</div></details></div>';
+  h+='<div class="card"><h3>⌚ 連接 Apple Watch</h3><div class="muted">'+(S.hkAt?"上次更新："+new Date(S.hkAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"用 iPhone 的「捷徑」把步數、體重和喝水帶進來。設定一次，之後從捷徑圖示打開日記就會自動更新。")+'</div>'
+   +'<details><summary>怎麼設定？（約 5 分鐘）</summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.8">'
+   +'<li>打開「捷徑」App，按右上角＋，取名「熱量日記」。</li>'
+   +'<li>加入「尋找健康樣本」：類型選<b>步數</b>，開始日期選<b>最近 3 天</b>，分組方式選<b>日</b>。</li>'
+   +'<li>加入「重複每一項」，裡面放「文字」，內容是：<br><b>s</b>〔重複項目的開始日期〕<b>=</b>〔重複項目的數值〕</li>'
+   +'<li>點那個開始日期，格式選自訂，填 <b>yyyy-MM-dd</b>。</li>'
+   +'<li>在重複的外面加入「尋找健康樣本」：類型選<b>體重</b>，排序選開始日期、最新的在前，限制 <b>1</b> 項。</li>'
+   +'<li>加入「文字」，內容是：<br>〔重複結果〕<br><b>w</b>〔健康樣本的開始日期〕<b>=</b>〔健康樣本的數值〕<br>日期一樣用 yyyy-MM-dd。</li>'
+   +'<li>加入「URL 編碼」，編碼上面的文字。</li>'
+   +'<li>加入「打開 URL」，網址貼上下面複製的那段，後面接〔URL 編碼的文字〕。</li>'
+   +'<li>執行一次，問能不能讀健康資料時選允許。</li>'
+   +'<li>按分享 →「加入主畫面」，以後都從這個圖示開日記。</li></ol>'
+   +'<div class="muted" style="margin-top:6px">步數比「健康」App 多很多？那是手機和手錶被重複加了。在第 2 步多加一個條件：來源選你的 Apple Watch。</div>'
+   +'<div class="muted" style="margin-top:6px">要加喝水：照第 2～4 步再做一次，類型選「水」、單位 mL，把 s 換成 a，結果也放進第 6 步的文字。</div>'
+   +'<button class="btn full" data-act="hkurl" style="margin-top:8px">複製第 8 步的網址</button>'
+   +'<div class="muted" style="margin-top:6px">捷徑會用 Safari 打開日記。如果你原本是從主畫面的日記圖示使用，兩邊的紀錄是分開的：先在原本那邊按「複製備份」，再到 Safari 這邊用「從備份還原」貼上一次。</div></details>'
+   +'<div class="muted">健康資料只存在這支手機，不會傳到網站。手錶算的消耗熱量不會加進「還可吃」，因為每日消耗已經算過日常活動了。</div></div>';
   if(!viaClaude){const k=gKey(),rc=relayOn()&&rCode();h+='<div class="card"><h3>🤖 AI 拍照功能</h3>'
     +(rc?'<div class="muted">已開啟 ✓（使用邀請碼）'+(GT.msg?'<br>'+esc(GT.msg):'')+'</div><div class="row"><button class="btn sm" data-act="rtest" '+(GT.busy?"disabled":"")+'>'+(GT.busy?"測試中…":"測試連線")+'</button><button class="btn sm ghost danger" data-act="rdel">移除邀請碼</button></div>'
      :(relayOn()?'<div class="muted">輸入朋友給你的邀請碼，就能拍照算營養、讓教練用 AI 吐槽。</div><div class="row" style="flex-wrap:nowrap"><input id="rIn" autocomplete="off" placeholder="邀請碼" aria-label="邀請碼"><button class="btn pri" style="white-space:nowrap" data-act="rsave">開啟</button></div>'+(GT.msg&&!k?'<div class="sug">'+esc(GT.msg)+'</div>':'')+'<details><summary>或用自己的 Gemini 金鑰</summary><div style="margin-top:8px">':'')
@@ -550,6 +627,7 @@ document.addEventListener("click",async function(ev){const b=ev.target.closest("
     p.goalW=num("#pG",30,250,p.goalW);p.act=+$("#pAct").value;S.setup=true;save();render();toast("每天目標 "+targets().kcal+" kcal")}
   else if(a==="addbw"){const w=r1($("#bwIn").value);if(!w||w<30||w>250){toast("請輸入正確的體重");return}const d=today();S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,w});S.profile.w=w;save();render();toast("已記錄 "+w+" kg")}
   else if(a==="delbw"){S.weights=S.weights.filter(x=>x.d!==b.dataset.d);save();render()}
+  else if(a==="hkurl"){const u=location.origin+location.pathname+"#hk=";try{navigator.clipboard.writeText(u).then(()=>toast("已複製網址"),()=>toast(u))}catch(e){toast(u)}}
   else if(a==="copy"){try{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast("已複製備份"),()=>toast("無法複製"))}catch(e){toast("無法複製")}}
   else if(a==="restore"){try{const o=JSON.parse($("#rsT").value);if(!o||typeof o!=="object"||!o.profile)throw 0;S=fix(Object.assign(blank(),o));save();render();toast("已還原")}catch(e){toast("備份文字不正確")}}
   else if(a==="reset"){if(!confirmInline(b,"再按一次確定清除"))return;S=blank();save();render();toast("已清除")}
@@ -565,7 +643,7 @@ document.addEventListener("input",function(ev){const t=ev.target;
   if(t.id==="exM"){$("#exK").textContent=t.value?exCalc()+" kcal":"—";return}
   if(t.dataset.ph&&t.dataset.ph!=="on"&&PH.res){PH.res.items[+t.dataset.i][t.dataset.ph]=t.value.replace(/[^\d.]/g,"");phSum()}});
 const _r=render;render=function(){_r();phSum();const n=streak();$("#streak").textContent=n?"🔥 "+n+" 天":""};
-render();
+render();fromHash();
 })();
 </script>
 </body>
