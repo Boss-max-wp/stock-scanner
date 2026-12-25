@@ -463,12 +463,12 @@ function vAdd(){let h='<div class="card"><h2>記一餐</h2><div class="muted">'+
   if(imgOK)h+=vPhoto();
   const all=S.myFoods.concat(FOODS.map(a=>({n:a[0],k:a[1],p:a[2],c:a[3],f:a[4],fb:a[5],na:a[6],su:a[7]})));
   h+='<div class="card"><h3>點一下加入</h3><div class="chips">'+all.map((f,i)=>'<button class="chip" data-act="qf" data-i="'+i+'">'+esc(f.n)+'<span>'+f.k+'</span></button>').join("")+'</div><div class="muted">外食份量差很多，這些是一般估計值。</div></div>';
-  h+='<div class="card"><h3>自己輸入</h3>'+(imgOK?'':'<label class="btn full" for="mfIn">'+(MF.url?'<img class="thumb" src="'+MF.url+'" alt="" style="vertical-align:middle;margin-right:8px">換一張照片':'📸 附上照片當證據（選填）')+'</label><input type="file" id="mfIn" accept="image/*" capture="environment" hidden>')+'<label class="f" for="cfN">名稱<input id="cfN" placeholder="例如：媽媽煮的晚餐"></label><div class="ngrid">'
+  h+='<div class="card"><h3>自己輸入</h3>'+(imgOK?'':'<label class="btn full" for="mfIn">'+(MF.url?'<img class="thumb" src="'+MF.url+'" alt="" style="vertical-align:middle;margin-right:8px">換一張照片':'📸 附上照片當證據（選填）')+'</label><input type="file" id="mfIn" accept="image/*" hidden>')+'<label class="f" for="cfN">名稱<input id="cfN" placeholder="例如：媽媽煮的晚餐"></label><div class="ngrid">'
    +N.map(([k,n,u])=>'<label for="cf_'+k+'">'+n+'('+u+')<input id="cf_'+k+'" inputmode="decimal"></label>').join("")+'</div><div class="muted">只知道熱量也可以，其他空著就好。包裝食品可以照營養標示填。</div>'
    +'<label class="row muted" for="cfS"><input type="checkbox" id="cfS"> 存成常用食物</label><button class="btn pri full" data-act="addcf">加入'+MEALN[addMeal]+'</button></div>';
   return h;}
 function vPhoto(){let h='<div class="card"><h3>📷 拍照算營養</h3><div class="muted">拍下餐點，AI 會估每樣食物的熱量、蛋白質、碳水、脂肪、纖維、鈉、糖。包裝食品可以直接拍背面的營養標示。</div>'
-  +'<label class="btn full '+(PH.url?"":"pri")+'" for="phIn">'+(PH.url?"換一張照片":"拍照或選一張照片")+'</label><input type="file" id="phIn" accept="image/*" capture="environment" hidden>';
+  +'<label class="btn full '+(PH.url?"":"pri")+'" for="phIn">'+(PH.url?"換一張照片":"拍照或選一張照片")+'</label><input type="file" id="phIn" accept="image/*" hidden>';
   if(PH.url)h+='<img class="ph-img" src="'+PH.url+'" alt="餐點照片"><label class="f" for="phNote">補充說明（選填，會更準）<input id="phNote" value="'+esc(PH.note)+'" placeholder="例如：飯只吃一半、雞腿是炸的、醬很多"></label>'
    +'<button class="btn pri full" data-act="phGo" '+(PH.busy?"disabled":"")+'>'+(PH.busy?"分析中…約 10–30 秒":(PH.res?"重新分析":"分析這餐"))+'</button>';
   if(PH.err)h+='<div class="sug">'+esc(PH.err)+'</div>';
