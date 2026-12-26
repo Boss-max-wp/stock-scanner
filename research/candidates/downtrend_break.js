@@ -2,7 +2,7 @@
 // 白話：季線還往上，股價從高點拉回 8%～30%，一路走出「一個比一個低的高點」；
 // 把拉回起點的高點和後來較低的反彈高點連成下降趨勢線，今天紅K收盤突破這條線、也高過昨天最高——「突破下降壓力線，拉回結束」。
 // 找法：先列出「轉折高點」（比前後各 2 天都高，至少過 2 天才確認，沒有偷看未來），再配對畫線。
-// 停損：最近一個反彈高點之後的最低點（這段拉回最後的低點）下方。目標：2 倍停損距離。
+// 停損（第 2 輪改近）：今天低點和趨勢線下 3% 取較低者（跌回線下＝突破失敗），但不低於最後一段拉回的低點。目標：2 倍停損距離。
 module.exports = {
   key: 'downtrend_break',
   names: ['突破下降趨勢線', '跌破上升趨勢線'],
@@ -50,7 +50,7 @@ module.exports = {
       if (body < mb) fails.push(`紅K實體只有 ${body.toFixed(1)}%（要 ${mb.toFixed(1)}%）`);
       if (cs < 0.6) fails.push('收盤沒有收在當天高檔');
       if (fails.length > 1) continue;
-      const stop = f.swingLo * 0.995, risk0 = C[s] - stop;
+      const lo = Math.max(f.swingLo, Math.min(L[s], f.lv * 0.97)), stop = lo * 0.995, risk0 = C[s] - stop;
       if (!(risk0 > 0) || risk0 / C[s] > 0.10 || risk0 / C[s] < 0.015) continue;
       const pl = H.plan(s, stop, C[s] + 2 * risk0);
       const checks = [
@@ -60,7 +60,7 @@ module.exports = {
         { k: '風險≤7%', ok: pl.risk <= 7, pts: pl.risk <= 7 ? 6 : 0 },
       ];
       return [{ sigIdx: s, ...pl, checks, score: H.score(checks), miss: fails[0] || null,
-        level: f.lv, levelLabel: '下降趨勢線', low: f.swingLo, volRatio, body, depth: f.drop * 100,
+        level: f.lv, levelLabel: '下降趨勢線', low: lo, volRatio, body, depth: f.drop * 100,
         desc: `拉回 ${(f.drop * 100).toFixed(0)}% 後突破下降趨勢線`, descShort: `反彈 ${(f.drop * 100).toFixed(0)}% 後跌破上升趨勢線` }];
     }
     return [];
