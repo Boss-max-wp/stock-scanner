@@ -1,0 +1,73 @@
+/* 五種外觀。每一款都只換變數，再加一點自己的細節；圖表用色在深色款換成深色那組。 */
+[data-look]{color:var(--ink)}
+[data-look=ash],[data-look=dusk]{color-scheme:dark;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263}
+[data-look=cute],[data-look=sketch]{color-scheme:light;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
+
+/* 暗灰：檯燈照亮的書桌 */
+[data-look=ash]{--bg:#171615;--paper:#232120;--ink:#ede8e2;--dim:#aaa299;--line:#383431;--green:#dcb78c;--on-green:#201a13;--tint:#312e2b;--pos:#a9c9a4;--neg:#ee9c86;--stamp:#c98f5a;--on-stamp:#1c150d;--on-hero:#f3ede5;--c0:#8a837b;
+  --hero:radial-gradient(130% 150% at 88% 8%,#7a5b3d 0,#46382c 34%,#292624 68%,#232120 100%);
+  font-family:"Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+[data-look=ash] .huge{font-weight:300;letter-spacing:-.02em}
+[data-look=ash] :is(h1,h2,.hero dd,.mid,.donut .num){font-weight:500}
+[data-look=ash] h2{letter-spacing:.04em;color:var(--dim)}
+[data-look=ash] .hero{border:1px solid #4a4038}
+
+/* 夜景：晚霞、河面、城市燈 */
+[data-look=dusk]{--bg:#10131f;--paper:#1a1f30;--ink:#eceef6;--dim:#a2a9c0;--line:#2e3550;--green:#ff9b6a;--on-green:#25110a;--tint:#29304a;--pos:#7fd3b4;--neg:#ff9a94;--stamp:#ee5a34;--on-stamp:#fff;--on-hero:#fff6ee;--c0:#7f88a3;
+  --hero:linear-gradient(0deg,#1b2036 var(--water,2.1rem),#0000 var(--water,2.1rem)),linear-gradient(180deg,#232c4a 0,#4c3a5e 38%,#a34a4c 66%,#e8693a 86%)}
+[data-look=dusk] .hero{padding-bottom:4.4rem;text-shadow:0 1px 6px #1018}
+
+/* Q 版：白底、黑色大圓鈕、軟軟的角色 */
+[data-look=cute]{--bg:#f7f6f3;--paper:#fff;--ink:#1c1b1f;--dim:#69666f;--line:#ebe8e2;--green:#1c1b1f;--on-green:#fff;--tint:#efece6;--pos:#137a4f;--neg:#c93a32;--stamp:#1c1b1f;--on-stamp:#fff;--on-hero:#1c1b1f;--c0:#97939c;--hero:linear-gradient(180deg,#fff,#fdf0d9);--radius:24px;--btn:99px;
+  font-family:Huninn,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+[data-look=cute] .tabs [aria-current]{color:var(--ink)}
+[data-look=cute] .huge{letter-spacing:-.03em}
+
+/* 手繪：筆記本紙、手畫框線 */
+[data-look=sketch]{--bg:#faf6ec;--paper:#fffdf6;--ink:#2b2a33;--dim:#666270;--line:#cfc8b6;--green:#2f4a86;--on-green:#fffdf6;--tint:#ece5d3;--pos:#25704a;--neg:#bd3b30;--stamp:#d6503f;--on-stamp:#fffdf6;--on-hero:#2b2a33;--c0:#918b7e;--hero:#fff3bf;--wobble:14px 26px 16px 24px/22px 14px 26px 16px;
+  font-family:"LXGW WenKai TC",Klee,"Kaiti TC",DFKai-SB,"PingFang TC",sans-serif}
+html[data-look=sketch] body{background:repeating-linear-gradient(transparent 0 31px,#d9e2ec 31px 32px) var(--bg)}
+[data-look=sketch] :is(.hero,.rows,.pie,.trend,.together,.empty,.trio,.cal,.todo){border:2px solid var(--ink);border-radius:var(--wobble)}
+[data-look=sketch] :is(.btn,.chip,.seg,select,input:not([type=range])){border:1.5px solid var(--ink);border-radius:12px 18px 13px 16px/16px 12px 17px 13px}
+[data-look=sketch] :is(.donut svg,.cols,.versus){filter:url(#rough)}
+[data-look=sketch] .tabs{border-top:2px solid var(--ink)}
+[data-look=sketch] h2{text-decoration:underline wavy color-mix(in srgb,var(--stamp) 60%,transparent) 1.5px;text-underline-offset:6px}
+
+/* 圓角跟著風格走 */
+:is(.hero,.rows,.pie,.trend,.together,.empty,.trio,.cal,.todo){border-radius:var(--radius,14px)}
+.btn{border-radius:var(--btn,10px)}
+.add span,.btn.armed{color:var(--on-stamp,#fff)}
+
+/* 主卡片裡的小插圖 */
+.hero{position:relative;overflow:hidden}
+.hero>:not(.art){position:relative;z-index:1}
+.art{position:absolute;right:0;bottom:0;height:100%;width:auto;pointer-events:none}
+[data-look=ash] .art{height:82%}
+[data-look=ash] .hero{text-shadow:0 1px 5px #171615}
+[data-look=dusk] .art{width:100%;height:9.9rem}
+:is([data-look=cute],[data-look=sketch]) .hero{padding-bottom:6.4rem}
+:is([data-look=cute],[data-look=sketch]) .art{height:6rem;right:.8rem;bottom:.3rem}
+.looks .mini .hero{padding-bottom:.5rem}.looks .mini .art{height:3.4rem;right:.2rem;bottom:0}
+.looks .mini[data-look=dusk]{--water:.95rem}.looks .mini[data-look=dusk] .art{height:100%;right:0}
+
+/* 月曆 */
+.cal{background:var(--paper);padding:.5rem .4rem .6rem}
+.cal>*{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal .week{font-size:.75rem;color:var(--dim);text-align:center;padding:.25rem 0}
+.cal button{height:3rem;display:grid;justify-items:center;align-content:center;gap:.2rem;font-size:1rem;font-variant-numeric:tabular-nums;border-radius:12px}
+.cal .we{color:var(--neg)}
+.cal b{font-weight:500;min-width:1.9rem;height:1.9rem;line-height:1.9rem;text-align:center;border-radius:99px}
+.cal .now b{box-shadow:inset 0 0 0 1.5px var(--stamp);font-weight:700}
+.cal [aria-pressed=true] b{background:var(--stamp);color:var(--on-stamp,#fff);font-weight:700}
+.cal i{display:flex;gap:3px;height:5px}
+.cal u{width:5px;height:5px;border-radius:50%;background:var(--c2)}.cal u.in{background:var(--c1)}
+
+/* 風格選擇 */
+.looks{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.looks>button{text-align:left;border-radius:14px;padding:4px;border:2px solid transparent;display:grid;gap:.3rem}
+.looks>button[aria-pressed=true]{border-color:var(--stamp)}
+.looks .mini{display:block;background:var(--bg);color:var(--ink);border-radius:10px;padding:.5rem;overflow:hidden;border:1px solid var(--line)}
+.looks .mini .hero{display:block;box-sizing:border-box;height:4.6rem;padding:.5rem .6rem;font-weight:700;border-radius:10px;color:var(--on-hero);line-height:1.2}
+.looks .mini em{display:flex;gap:4px;margin-top:.4rem}
+.looks .mini em u{height:.55rem;flex:1;border-radius:4px;background:var(--paper)}.looks .mini em u:first-child{background:var(--green)}.looks .mini em u:last-child{background:var(--stamp)}
+.looks b,.looks small{display:block;padding:0 .3rem;line-height:1.35}

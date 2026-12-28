@@ -1,0 +1,279 @@
+rules_version = '2';
+
+// 記帳本：安全規則
+// 原則：沒有明確允許的一律拒絕；每個帳本最多兩個人；金額一律是整數（元）。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ───── 共用函式 ─────
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function linkPath(uid) { return /databases/$(database)/documents/links/$(uid); }
+    function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function name(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function money(v) { return v is int && v > 0 && v <= 999999999; }
+    function day(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function idOrNull(v) { return v == null || (v is string && v.size() <= 40); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // 對方是不是「現在」跟我配對的人。配對資料只能透過接受邀請產生，不能自己填。
+    function isPartner(uid) {
+      return exists(linkPath(me())) && get(linkPath(me())).data.partner == uid;
+    }
+    // 同一批寫入完成「之後」是不是配對對象（接受邀請時會同時建立共同帳本）
+    function willBePartner(uid) {
+      return existsAfter(linkPath(me())) && getAfter(linkPath(me())).data.partner == uid;
+    }
+
+    // ───── 個人資料、帳戶、轉帳、朋友欠款：只有本人 ─────
+    match /users/{uid} {
+      function mine() { return signedIn() && me() == uid; }
+
+      allow read: if mine();
+      allow create, update: if mine()
+        && request.resource.data.keys().hasOnly(['name', 'favorites', 'createdAt', 'updatedAt'])
+        && name(request.resource.data.name, 60)
+        && request.resource.data.favorites is list
+        && request.resource.data.favorites.size() <= 60;
+
+      match /accounts/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && request.resource.data.keys().hasOnly(['name', 'kind', 'opening', 'archived', 'createdAt', 'updatedAt', 'rev'])
+          && name(request.resource.data.name, 20)
+          && request.resource.data.kind in ['bank', 'cash']
+          && request.resource.data.opening is int
+          && request.resource.data.archived is bool;
+      }
+
+      match /moves/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && request.resource.data.keys().hasOnly(['from', 'to', 'amount', 'date', 'note', 'createdAt', 'updatedAt', 'rev'])
+          && request.resource.data.from is string
+          && request.resource.data.to is string
+          && request.resource.data.from != request.resource.data.to
+          && money(request.resource.data.amount)
+          && day(request.resource.data.date)
+          && text(request.resource.data.note, 200);
+      }
+
+      match /debts/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && request.resource.data.keys().hasOnly(['kind', 'dir', 'person', 'amount', 'total', 'myShare', 'category',
+               'date', 'note', 'accountId', 'repayments', 'createdAt', 'updatedAt', 'rev'])
+          && request.resource.data.kind in ['loan', 'bill']
+          && request.resource.data.dir in ['lent', 'owed']
+          && name(request.resource.data.person, 20)
+          && money(request.resource.data.amount)
+          && day(request.resource.data.date)
+          && text(request.resource.data.note, 200)
+          && idOrNull(request.resource.data.accountId)
+          && request.resource.data.repayments is list
+          && request.resource.data.repayments.size() <= 200;
+      }
+    }
+
+    // ───── 邀請：知道 20 碼連結的人才讀得到，不能列出別人的邀請 ─────
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.from == me();
+
+      allow create: if signedIn()
+        && code.size() == 20
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'status', 'acceptedBy', 'createdAt', 'expiresAt'])
+        && request.resource.data.from == me()
+        && name(request.resource.data.fromName, 60)
+        && request.resource.data.status == 'pending'          // 不能直接建立「已接受」的邀請
+        && request.resource.data.acceptedBy == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && !exists(linkPath(me()));
+
+      // 接受邀請：必須由「對方」接受，而且同一批寫入一定要同時建立雙方的配對，缺一不可。
+      allow update: if signedIn()
+        && resource.data.status == 'pending'
+        && resource.data.from != me()
+        && request.time < resource.data.expiresAt
+        && changed().hasOnly(['status', 'acceptedBy'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptedBy == me()
+        && !exists(linkPath(me()))
+        && !exists(linkPath(resource.data.from))
+        && existsAfter(linkPath(me()))
+        && existsAfter(linkPath(resource.data.from))
+        && getAfter(linkPath(me())).data.code == code
+        && getAfter(linkPath(resource.data.from)).data.code == code;
+
+      allow delete: if signedIn() && resource.data.from == me() && resource.data.status == 'pending';
+    }
+
+    // ───── 配對：每人最多一筆，兩邊一定同時存在、同時消失 ─────
+    match /links/{uid} {
+      allow get: if signedIn() && me() == uid;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['partner', 'partnerName', 'code', 'createdAt'])
+        && name(request.resource.data.partnerName, 60)
+        && validLink(uid, request.resource.data.partner, request.resource.data.code);
+
+      function validLink(owner, partner, code) {
+        let before = get(invitePath(code)).data;
+        let after = getAfter(invitePath(code)).data;
+        return before.status == 'pending'
+          && request.time < before.expiresAt
+          && after.status == 'accepted'
+          && after.acceptedBy == me()
+          && ((owner == me() && partner == before.from) || (owner == before.from && partner == me()))
+          && getAfter(linkPath(partner)).data.partner == owner;
+      }
+
+      // 任何一方都能解除，但兩邊必須一起刪
+      allow delete: if signedIn()
+        && (me() == uid || resource.data.partner == me())
+        && !existsAfter(linkPath(resource.data.partner));
+    }
+
+    // ───── 我有多少錢：自己決定要不要給對方看 ─────
+    // 只有三個合計數字，沒有帳戶名稱和明細。開關打開才有這份資料，關掉就整份刪除。
+    // 還會記下是給「誰」看的：換了配對對象，不會自動給新的人看。
+    match /summaries/{uid} {
+      allow get: if signedIn()
+        && (me() == uid || (isPartner(uid) && (resource == null || resource.data.partner == me())));
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['partner', 'bank', 'cash', 'savings', 'updatedAt'])
+        && isPartner(request.resource.data.partner)
+        && request.resource.data.bank is int
+        && request.resource.data.cash is int
+        && request.resource.data.savings is int;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // ───── 帳本 ─────
+    match /ledgers/{lid} {
+      function isMember(l) { return me() in l.members; }
+      // 個人帳本：本人一定看得到；配對對象只有在 share 是 true 時才看得到
+      function canRead(l) {
+        return isMember(l) || (l.type == 'personal' && l.share == true && isPartner(l.ownerUid));
+      }
+      function validLedger(l) {
+        return l.keys().hasOnly(['type', 'name', 'ownerUid', 'members', 'names', 'share', 'ratio', 'goal', 'createdAt', 'updatedAt'])
+          && name(l.name, 40)
+          && l.share is bool
+          && l.names is map && l.names.size() <= 2
+          && l.members is list
+          && l.goal is int && l.goal >= 0
+          && (l.ratio == null || (l.ratio is map && l.ratio.keys().hasOnly(l.members)));
+      }
+
+      allow read: if signedIn() && canRead(resource.data);
+
+      allow create: if signedIn()
+        && validLedger(request.resource.data)
+        && request.resource.data.type in ['personal', 'shared', 'savings']
+        && request.resource.data.ownerUid == me()
+        && (request.resource.data.members == [me()]
+            || (request.resource.data.type != 'personal'
+                && request.resource.data.members.size() == 2
+                && request.resource.data.members[0] == me()
+                && request.resource.data.members[1] != me()
+                && willBePartner(request.resource.data.members[1])));
+
+      // 擁有者能改名稱、分享、目標、比例，也能把配對對象加進共同／存款帳本；
+      // 另一位成員只能改預設分帳比例。帳本種類和擁有者永遠不能改。
+      allow update: if signedIn()
+        && isMember(resource.data)
+        && validLedger(request.resource.data)
+        && (changed().hasOnly(['ratio', 'updatedAt'])
+            || (resource.data.ownerUid == me()
+                && changed().hasOnly(['name', 'goal', 'share', 'ratio', 'updatedAt']))
+            || (resource.data.ownerUid == me()
+                && resource.data.type != 'personal'
+                && resource.data.members == [me()]
+                && changed().hasOnly(['members', 'names', 'updatedAt'])
+                && request.resource.data.members.size() == 2
+                && request.resource.data.members[0] == me()
+                && request.resource.data.members[1] != me()
+                && isPartner(request.resource.data.members[1])));
+
+      allow delete: if signedIn() && resource.data.ownerUid == me();
+
+      // ───── 交易（支出、收入、還款、存入、取出、利息）─────
+      match /entries/{eid} {
+        function ledger() { return get(/databases/$(database)/documents/ledgers/$(lid)).data; }
+
+        function typeOk(l, d) {
+          return (l.type == 'personal' && d.type in ['expense', 'income'])
+            || (l.type == 'shared' && d.type in ['expense', 'income', 'repay'])
+            || (l.type == 'savings' && d.type in ['deposit', 'withdraw', 'interest']);
+        }
+        function part(d, uid) { return d.split.get(uid, 0); }
+        // 共同帳本的收支：每人負擔的金額加起來必須剛好等於總額
+        function splitOk(l, d) {
+          return (l.type == 'shared' && d.type != 'repay')
+            ? (d.split is map
+                && d.split.keys().hasOnly(l.members)
+                && part(d, l.members[0]) is int && part(d, l.members[0]) >= 0
+                && (l.members.size() == 1
+                      ? part(d, l.members[0]) == d.amount
+                      : (part(d, l.members[1]) is int && part(d, l.members[1]) >= 0
+                          && part(d, l.members[0]) + part(d, l.members[1]) == d.amount)))
+            : d.split == null;
+        }
+        function repayOk(l, d) {
+          return d.type == 'repay'
+            ? (d.to in l.members && d.to != d.paidBy)
+            : (d.to == null && d.toAccountId == null);
+        }
+        function validEntry(l, d) {
+          return d.keys().hasOnly(['type', 'amount', 'date', 'item', 'category', 'note', 'paidBy', 'accountId',
+                   'to', 'toAccountId', 'split', 'splitMode', 'weights', 'createdBy', 'createdAt', 'updatedAt', 'rev'])
+            && money(d.amount)
+            && day(d.date)
+            && text(d.item, 40)
+            && text(d.category, 12)
+            && text(d.note, 200)
+            && d.paidBy in l.members
+            && idOrNull(d.accountId)
+            && idOrNull(d.toAccountId)
+            && typeOk(l, d)
+            && splitOk(l, d)
+            && repayOk(l, d);
+        }
+        // 只能指定「自己的」銀行或現金帳戶；對方選好的帳戶不能被改成別的
+        function accountsOkOnCreate(d) {
+          return (d.paidBy == me() || d.accountId == null)
+            && (d.to == me() || d.toAccountId == null);
+        }
+        function accountsOkOnUpdate(d, old) {
+          return (d.paidBy == me() || d.accountId == null || (d.paidBy == old.paidBy && d.accountId == old.accountId))
+            && (d.to == me() || d.toAccountId == null || (d.to == old.to && d.toAccountId == old.toAccountId));
+        }
+
+        allow read: if signedIn() && canRead(ledger());
+
+        allow create: if signedIn()
+          && isMember(ledger())
+          && validEntry(ledger(), request.resource.data)
+          && accountsOkOnCreate(request.resource.data)
+          && request.resource.data.createdBy == me()
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.rev == 1;
+
+        // rev 每次剛好加 1：兩個人同時改同一筆時，後到的會被擋下，不會悄悄蓋掉
+        allow update: if signedIn()
+          && isMember(ledger())
+          && validEntry(ledger(), request.resource.data)
+          && accountsOkOnUpdate(request.resource.data, resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.rev == resource.data.rev + 1;
+
+        allow delete: if signedIn() && isMember(ledger());
+      }
+    }
+  }
+}

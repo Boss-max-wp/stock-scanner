@@ -1,0 +1,30 @@
+{
+  "name": "jizhang-book",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:demo": "vite --mode demo",
+    "build": "vite build",
+    "build:demo": "vite build --mode demo --outDir dist-demo",
+    "test": "node --test tests/calc.test.js tests/rules-local.test.js tests/locked.test.js",
+    "test:rules": "cp firestore.rules firestore.deploy.rules && firebase emulators:exec --only firestore --project demo-jizhang \"node --test tests/rules.test.js\"",
+    "test:phones": "vite build --mode sim --outDir dist-sim && python3 tests/two_phones.py",
+    "preview:deploy": "npm test && npm run build && firebase hosting:channel:deploy preview --only jizhang-book --expires 7d",
+    "deploy:rules": "node scripts/lock-rules.mjs && firebase deploy --only firestore:rules",
+    "deploy": "npm test && npm run build && firebase deploy --only hosting:jizhang-book"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "firebase-tools": "^16.0.1",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
