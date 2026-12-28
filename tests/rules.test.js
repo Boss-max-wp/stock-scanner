@@ -9,7 +9,12 @@ let env
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-jizhang', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } }) })
 beforeEach(() => env.clearFirestore())
 after(() => env.cleanup())
-const fsOf = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore()
+// 每個人只開一條連線，不然每次讀寫都重連會很慢
+const open = new Map()
+const fsOf = (uid) => {
+  if (!open.has(uid)) open.set(uid, (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore())
+  return open.get(uid)
+}
 const NOW = Symbol('now')
 scenarios(t, {
   NOW, ok: assertSucceeds, no: assertFails,
