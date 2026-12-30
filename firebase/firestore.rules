@@ -1,0 +1,31 @@
+rules_version = '2';
+// 打卡本（checkin）和致富大亨（tycoon）共用的 Firestore 規則。
+// 這個檔案不會自動生效：要貼到 Firebase 主控台 → Firestore Database → 規則 → 發布。
+// 貼上後把下面兩個 Email 換成打卡本的兩個帳號（全部小寫）。不要把真的 Email 存回這個公開的 repo。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isPair() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['person-a@example.com', 'person-b@example.com'];
+    }
+
+    // 打卡本：只有兩個人、而且驗證過 Email 才能讀寫
+    match /members/{id}  { allow read, write: if isPair(); }
+    match /checkins/{id} { allow read, write: if isPair(); }
+    match /cheers/{id}   { allow read, write: if isPair(); }
+    match /messages/{id} { allow read, write: if isPair(); }
+    match /photos/{id}   { allow read, write: if isPair(); }
+    match /reads/{id}    { allow read, write: if isPair(); }
+    match /rewards/{id}  { allow read, write: if isPair(); }
+    match /wishes/{id}   { allow read, write: if isPair(); }
+    match /meta/{id}     { allow read, write: if isPair(); }
+    // 舊資料匯入碼用到的其他位置不開放；沒有列出來的一律拒絕
+
+    // 致富大亨：不用登入，知道房號就能玩；不能列出所有房間，也不能刪除
+    match /tycoon/{room} {
+      allow get, create, update: if true;
+      match /ans/{id} { allow get, create, update: if true; }
+    }
+  }
+}

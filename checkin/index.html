@@ -33,7 +33,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
 
 const firebaseConfig = {apiKey:"AIzaSyBsT6fN-2VVxY8puxIrKkra5ax5GXBm_H8",authDomain:"checkin-6767.firebaseapp.com",projectId:"checkin-6767",storageBucket:"checkin-6767.firebasestorage.app",messagingSenderId:"273629890938",appId:"1:273629890938:web:eefc6f6b19c5d43af32ec3"};
 // Each person keeps the same id they had in the old notebook, so history and photos carry over.
-const PEOPLE={"joshua66940625@gmail.com":"u_aFXI0p7V5BcLNwzzdtPp1Q","aa0955857977@gmail.com":"u_HbrXbZbEVIG7yaXSlFVSOQ"};
+// 用 Email 的 SHA-256 對應，程式裡不直接寫出 Email。真正的保護是 Firestore 規則（firebase/firestore.rules）。
+const PEOPLE={"91b90c2e0df5a51adda3c356a1481ab80f8b12466448561a9468fce8cb881aee":"u_aFXI0p7V5BcLNwzzdtPp1Q","3d1ca2630dbd574e8cc3e57c1069819ebf3a196dfb279d797224183c65362ac7":"u_HbrXbZbEVIG7yaXSlFVSOQ"};
+async function personId(email){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('checkin:'+(email||'').trim().toLowerCase()));
+  return PEOPLE[Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')]||null}
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -60,7 +63,7 @@ const db={doc:wrapDoc,collection:p=>wrapQuery(p)};
 function blobToDataURL(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)})}
 const assets={upload:async b=>{const url=await blobToDataURL(b);if(url.length>900000)throw{code:'too_large'};return{id:'',url,sizeBytes:b.size,contentType:b.type}},delete:async()=>({deleted:true}),list:async()=>({assets:[],usage:{}})};
 
-function makeUser(u){const id=PEOPLE[(u.email||'').toLowerCase()]||null;return{
+function makeUser(u,id){return{
   id:async()=>id, me:async()=>({id,name:'',email:u.email,isOwner:false,canEdit:true}),
   isOwner:async()=>false, canEdit:async()=>true, can:async()=>true,
   profiles:async ids=>{const out={};for(const i of [].concat(ids)){try{const s=await getDoc(doc(fs,'members/'+i));out[i]={id:i,name:(s.exists()&&s.data().name)||''}}catch(e){out[i]={id:i,name:''}}}return out},
@@ -84,7 +87,7 @@ async function go(){
   try{
     if(mode==='verify'){await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);location.reload()}else $('lgMsg').textContent='還沒驗證成功，請先點信裡的連結';return}
     if(mode==='reset'){await sendPasswordResetEmail(auth,email);$('lgMsg').textContent='重設密碼信寄出了，去信箱看看';return}
-    if(!PEOPLE[email]){$('lgMsg').textContent='這個 Email 不能使用這本打卡本';return}
+    if(!await personId(email)){$('lgMsg').textContent='這個 Email 不能使用這本打卡本';return}
     if(mode==='up'){const nm=$('lgName').value.trim();if(!nm){$('lgMsg').textContent='寫一下你的暱稱';return}
       localStorage.setItem('pendingName',nm);try{localStorage.setItem('lastEmail',email)}catch(e){}
       const c=await createUserWithEmailAndPassword(auth,email,pw);await sendEmailVerification(c.user);show('verify');return}
@@ -101,14 +104,14 @@ let resolved=false;
 onAuthStateChanged(auth,async u=>{
   if(!u){show('in');return}
   if(!u.emailVerified){show('verify');return}
-  const id=PEOPLE[(u.email||'').toLowerCase()];
+  const id=await personId(u.email);
   if(!id){$('lgMsg').textContent='這個帳號不能使用這本打卡本';await signOut(auth);show('in');return}
   // The saved login token may predate email verification; refresh it so the database sees the verified status.
   try{const t=await u.getIdTokenResult();if(!t.claims.email_verified)await u.getIdToken(true)}catch(e){}
   $('login').hidden=true;
   const nm=localStorage.getItem('pendingName');
   if(nm){try{const r=doc(fs,'members/'+id);const s=await getDoc(r);await setDoc(r,{...(s.exists()?s.data():{joinedAt:new Date().toISOString(),items:[]}),name:nm});localStorage.removeItem('pendingName')}catch(e){}}
-  if(!resolved){resolved=true;window.__fbResolve({db,user:makeUser(u),assets})}
+  if(!resolved){resolved=true;window.__fbResolve({db,user:makeUser(u,id),assets})}
 });
 </script>
 <title>我們的打卡本</title>
@@ -1177,7 +1180,7 @@ S.draft={items:[],happy:'',share:'',stuck:'',improve:'',score:0};setDate(TODAY);
 document.getElementById('page-history').appendChild(document.getElementById('logoutbtn').parentNode);</script>
 <script>
 // Home-screen apps can keep showing a cached copy; check for a newer build whenever the app is opened.
-window.__BUILD='1793677057';
+window.__BUILD='1798649033';
 async function checkUpdate(){try{const t=await (await fetch('./?nocache='+Date.now(),{cache:'no-store'})).text();const m=t.match(/__BUILD='(\d+)'/);
   if(m&&m[1]!==window.__BUILD)location.replace('./?v='+m[1]);}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkDay();checkUpdate()}});

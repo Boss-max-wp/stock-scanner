@@ -9,7 +9,7 @@ on:
     paths: ["news.json", "scan.js", "patterns/**", "checkin/**", "trip/**", "vocab/**", "life/**", "house/**", "tycoon/**", "pc/**", "time/**", "journal/**", "diet/**", "trainer/**", "photos/**", ".github/workflows/scan.yml"]   # 新聞或程式更新時自動重建網頁
 
 permissions:
-  contents: read
+  contents: write   # 把歷史紀錄備份存回 repo
   actions: write
   pages: write
   id-token: write
@@ -52,6 +52,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+      - name: 備份選股歷史紀錄到 repo（data/history.json）
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true   # 備份失敗不影響網站發布
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git checkout -q -f -B backup FETCH_HEAD
+            mkdir -p data && cp public/history.json data/history.json && git add data/history.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "備份選股歷史紀錄 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
       - name: 等上傳登記好再發布（避免找不到檔案）
         run: sleep 15
       - id: deploy

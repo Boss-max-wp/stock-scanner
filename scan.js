@@ -303,21 +303,32 @@ const tw = () => new Date(Date.now() + 8 * 3600e3);
 const r2 = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v * 100) / 100 : v;
 const r4 = v => Math.round(v * 1e4) / 1e4;
 
-// 讀上一次發布的紀錄（第一次執行時不存在）
+// 讀上一次的紀錄：網站上的 history.json 和 repo 裡的備份（data/history.json），用比較新的那份。
+// 兩份都讀不到就停止，不會自動重建，避免把歷史紀錄蓋掉。真的要從零開始時，設定環境變數 HISTORY_INIT=1。
+const BACKUP = require('path').join(__dirname, 'data', 'history.json');
+const okHist = h => !!(h && Array.isArray(h.records) && h.records.length);
+function readBackup() {
+  try { const h = JSON.parse(fs.readFileSync(BACKUP, 'utf8')); return okHist(h) ? h : null; } catch (e) { return null; }
+}
 async function loadPrev() {
+  const backup = readBackup();
   const repo = process.env.GITHUB_REPOSITORY || '';
   const [owner, name] = repo.split('/');
-  if (!owner) return null;
+  if (!owner) return backup;      // 在自己電腦上跑
   const url = `https://${owner.toLowerCase()}.github.io/${name}/history.json?t=${Date.now()}`;
-  for (let t = 0; t < 4; t++) {
+  let live = null;
+  for (let t = 0; t < 4 && !live; t++) {
+    if (t) await sleep(3000);
     try {
       const r = await fetch(url);
-      if (r.status === 404) return null;
-      if (r.ok) return await r.json();
+      if (r.ok) { const h = await r.json(); if (okHist(h)) live = h; }
     } catch (e) {}
-    await sleep(3000);
   }
-  throw new Error('讀不到上一版的 history.json，為了不覆蓋掉歷史紀錄，這次先停止。');
+  if (live && backup) return String(backup.updated || '') > String(live.updated || '') ? backup : live;
+  if (live) return live;
+  if (backup) { console.log('網站上的 history.json 讀不到，改用備份', backup.updated, '，共', backup.records.length, '筆'); return backup; }
+  if (process.env.HISTORY_INIT === '1') return null;
+  throw new Error('網站和備份都讀不到 history.json，為了不覆蓋掉歷史紀錄，這次先停止。');
 }
 
 // 判斷一筆訊號之後的結果
