@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>找照片</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="找照片"><meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#121715" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f3f5f4;--fg:#17211d;--mut:#56655f;--line:#ccd5d1;--card:#fff;--ac:#17614a;--acf:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#121715;--fg:#e8eeeb;--mut:#9aaaa3;--line:#33403a;--card:#1c2421;--ac:#7fd1b3;--acf:#0d2219}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,"PingFang TC",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 15px;min-height:44px}
+.go{background:var(--ac)!important;color:var(--acf)!important;border-color:var(--ac)}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 12px 9px;border-bottom:1px solid var(--line)}
+form{display:flex;gap:8px}#q{flex:1;min-width:0;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-appearance:none}
+.row{display:flex;gap:7px;overflow-x:auto;margin-top:9px;scrollbar-width:none}.row::-webkit-scrollbar{display:none}.row button{flex:none;font-size:15px;padding:5px 13px;min-height:38px}.row button[aria-pressed=true]{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+#why{margin:0;padding:10px 13px 6px;font-size:15px;color:var(--mut)}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:3px;padding:0 3px}
+.c{position:relative;padding:0;border:0;border-radius:3px;overflow:hidden;aspect-ratio:1;background:var(--line);min-height:0}.c img{width:100%;height:100%;object-fit:cover;display:block}
+.c span{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font-size:12px;line-height:1.5;padding:0 6px;border-radius:4px}.c .t{left:auto;right:4px;bottom:auto;top:4px}
+#more{display:block;margin:16px auto}#ft{padding:18px 13px calc(env(safe-area-inset-bottom) + 24px);font-size:14px;color:var(--mut)}#ft button{font-size:15px;margin-top:8px}
+#set{padding:calc(env(safe-area-inset-top) + 26px) 20px 40px;max-width:560px;margin:auto}h1{font-size:26px;line-height:1.3;margin:0 0 8px}#set ol{padding-left:1.4em}#set li{margin:9px 0}.pick{display:block;text-align:center;border-radius:12px;padding:14px;margin:18px 0 8px;font-weight:600;cursor:pointer}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within{outline:3px solid var(--ac);outline-offset:3px}
+progress{width:100%;accent-color:var(--ac);height:12px}.note{color:var(--mut);font-size:15px}.err{color:#b3261e}@media(prefers-color-scheme:dark){.err{color:#ffb4ab}}
+dialog{border:0;padding:0;margin:auto;width:min(560px,100vw);max-width:100vw;max-height:92dvh;background:var(--card);color:var(--fg);border-radius:14px}dialog::backdrop{background:#000c}#big{display:block;width:100%;max-height:52dvh;object-fit:contain;background:#000}#d{padding:13px 16px calc(env(safe-area-inset-bottom) + 16px)}#d p{margin:0 0 9px;overflow-wrap:anywhere}#d .row{margin:0 0 11px}#path{font-size:15px;color:var(--mut)}#ot{white-space:pre-wrap;font-size:14px;color:var(--mut);max-height:22dvh;overflow:auto}
+</style></head><body>
+<section id="set" hidden><h1 id="st">把照片包放進手機</h1><p id="home" hidden>先把這個網頁變成 App，資料才不會被 Safari 清掉：按下面的「分享」→「加入主畫面」，再從主畫面打開「找照片」。</p>
+<ol><li>把 USB 插到 iPhone。</li><li>按下面的按鈕，選「選擇檔案」。</li><li>點左上角回到「瀏覽」，選 USB →「appleㄒㄧㄤ」→「手機照片包」。</li></ol>
+<label class="pick go"><input type="file" id="f">選擇手機照片包</label><div id="pg" role="status"></div><p class="note">照片包只會存在這支手機，不會上傳。匯入時請停在這個畫面，不要鎖住手機。</p><button id="cancel" hidden>先不要換</button></section>
+<div id="app" hidden><header><form id="fm"><input id="q" type="search" enterkeyhint="search" aria-label="搜尋照片" placeholder="海邊、彰化 牛排、2026年10月" autocomplete="off"><button class="go">搜尋</button></form><div class="row" id="md"></div></header>
+<p id="why" role="status"></p><main id="g"></main><button id="more" hidden>看更多</button><footer id="ft"><div id="info"></div><button id="re">換新的照片包</button></footer></div>
+<dialog id="dlg"><img id="big" alt=""><div id="d"><div class="row"><button class="go" id="cp">複製檔名</button><button id="prev">上一張</button><button id="nx">下一張</button><button id="cl">關閉</button></div><p id="dt"></p><p id="path"></p><p id="ot"></p></div></dialog>
+<script>
+const $=i=>document.getElementById(i),E=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e},CH=64
+let db,M,H,res=[],shown=0,mode='pic',kind=-1,cur=0,urls=new Map(),chunks=new Map()
+const wrap=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)})
+const get=k=>wrap(db.transaction('k').objectStore('k').get(k))
+const put=kv=>new Promise((a,b)=>{const t=db.transaction('k','readwrite'),s=t.objectStore('k');for(const[k,v]of kv)s.put(v,k);t.oncomplete=()=>a();t.onerror=t.onabort=()=>b(t.error||new Error('手機空間可能不夠'))})
+const drop=p=>new Promise(a=>{const t=db.transaction('k','readwrite');t.objectStore('k').delete(IDBKeyRange.bound(p+'/',p+'/\uffff'));t.oncomplete=t.onerror=()=>a()})
+const inflate=async b=>JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())
+async function head(f){const b=await f.slice(0,1024).arrayBuffer(),u=new Uint8Array(b);if(u.length<1024||new TextDecoder().decode(u.subarray(0,8))!='PHOTOPK1')throw Error('這不是照片包，請選「手機照片包」那個檔案');const n=new DataView(b).getUint32(8,true);if(n>1012)throw Error('照片包壞掉了，請用電腦重新打包');const h=JSON.parse(new TextDecoder().decode(u.subarray(12,12+n)));if(h.v!=1)throw Error('照片包版本太新，請重新整理網頁');if(f.size!=h.size)throw Error('照片包不完整，請用電腦重新打包一次');return h}
+async function imp(f){const pg=$('pg'),id='p'+Date.now();let lock;$('f').disabled=true
+ try{pg.replaceChildren('讀取中…');const h=await head(f);try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  const free=await navigator.storage?.estimate?.().catch(()=>0);if(free&&free.quota-free.usage<h.size*1.1)throw Error('手機空間不夠，至少要空出 '+Math.ceil(h.size/1e6*1.2)+' MB')
+  const sec=async k=>f.slice(h.sec[k][0],h.sec[k][0]+h.sec[k][1]).arrayBuffer()
+  const meta=await sec('meta');await inflate(meta);const toff=await sec('toff')
+  await put([[id+'/meta',meta],[id+'/emb',await sec('emb')],[id+'/norm',await sec('norm')],[id+'/vemb',await sec('vemb')],[id+'/vnorm',await sec('vnorm')],[id+'/toff',toff]])
+  const o=new Uint32Array(toff),t0=h.sec.thumbs[0],bar=E('progress',{max:h.n,value:0}),tx=E('div');pg.replaceChildren(tx,bar)
+  for(let i=0;i<h.n;i+=CH*8){const e=Math.min(h.n,i+CH*8),b=await f.slice(t0+o[i],t0+o[e]).arrayBuffer(),kv=[];for(let j=i;j<e;j+=CH)kv.push([id+'/c'+j/CH,b.slice(o[j]-o[i],o[Math.min(e,j+CH)]-o[i])]);await put(kv);bar.value=e;tx.textContent=`匯入中 ${e} / ${h.n}`}
+  const old=await get('cur');await put([['cur',{id,h}]]);if(old)await drop(old.id);await navigator.storage?.persist?.().catch(()=>0);pg.replaceChildren();await start()
+ }catch(e){await drop(id);pg.replaceChildren(E('p',{className:'err',textContent:'沒有匯入成功：'+(e.name=='QuotaExceededError'?'手機空間不夠':e.name=='NotReadableError'?'讀不到檔案，USB 重新插一次再試':e.message)}))}
+ finally{$('f').disabled=false;$('f').value='';lock?.release?.()}}
+const key=t=>{let o='';for(const c of t.toLowerCase())if(!/\s/.test(c))o+=M.map.get(c)||c;return o}
+async function start(){const c=await get('cur');chunks.clear();urls.forEach(u=>URL.revokeObjectURL(u));urls.clear()
+ if(!c)return setup(false);H=c.h;const g=k=>get(c.id+'/'+k);const m=await inflate(await g('meta'));M=m;M.id=c.id;M.map=new Map();const z=[...m.t2s];for(let i=0;i<z.length;i+=2)M.map.set(z[i],z[i+1])
+ M.emb=new Int8Array(await g('emb'));M.norm=new Float32Array(await g('norm'));M.vemb=new Int8Array(await g('vemb'));M.vnorm=new Float32Array(await g('vnorm'));M.toff=new Uint32Array(await g('toff'))
+ M.key=m.ocr.map(key);M.wk=new Map(m.words.map((w,i)=>[key(w),i]));M.wl=Math.max(...m.words.map(w=>w.length));M.pk=m.places.map(key)
+ $('set').hidden=true;$('app').hidden=false;$('info').textContent=`${H.n} 個照片和影片，${H.made} 打包。資料只在這支手機裡。`;go()}
+function setup(again){const sa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;$('home').hidden=sa||!/iPhone|iPad/.test(navigator.userAgent);$('cancel').hidden=!again;$('st').textContent=again?'換新的照片包':'把照片包放進手機';$('app').hidden=true;$('set').hidden=false;scrollTo(0,0)}
+function date(t){const n=new Date(),p=x=>String(x).padStart(2,'0'),y=n.getFullYear();let r
+ for(const[k,v]of[['今年',y],['去年',y-1],['前年',y-2]])if(t.includes(k)){t=t.replace(k,' ');let d=''+v;if(r=t.match(/(\d{1,2})月(?:(\d{1,2})[日號])?/)){d+='-'+p(r[1])+(r[2]?'-'+p(r[2]):'');t=t.replace(r[0],' ')}return[d,t]}
+ if(r=t.match(/(20\d\d)\s*[-\/年.]\s*(\d{1,2})(?!\d)(?:\s*[-\/月.]\s*(\d{1,2})(?!\d)\s*[日號]?|月)?/))return[r[1]+'-'+p(r[2])+(r[3]?'-'+p(r[3]):''),t.replace(r[0],' ')]
+ if(r=t.match(/(?:^|\D)(20\d\d)(?!\d)年?/))return[r[1],t.replace(r[0].replace(/^\D/,''),' ')]
+ if(r=t.match(/(\d{1,2})月(?:(\d{1,2})[日號])?/))return['-'+p(r[1])+(r[2]?'-'+p(r[2]):''),t.replace(r[0],' ')]
+ return['',t]}
+// 用最長的常見詞拆句子，拆不到的字留著找照片裡的字
+function split(k){const hit=[];let miss='';for(let i=0;i<k.length;){let L=Math.min(M.wl,k.length-i);for(;L>0;L--)if(M.wk.has(k.substr(i,L)))break;if(L>0){hit.push(M.wk.get(k.substr(i,L)));i+=L}else{if(!'的在和有跟'.includes(k[i]))miss+=k[i];i++}}
+ // 「聖人」這種只對到單字又有不認得的字，不算認得
+ return{hit:miss?hit.filter(h=>M.words[h].length>1):hit,miss}}
+function search(q){const N=H.n,D=H.dim,ok=new Uint8Array(N).fill(1),why=[];let who=null,[d,t]=date(q);const and=f=>{for(let i=0;i<N;i++)if(ok[i]&&!f(i))ok[i]=0}
+ if(kind>=0)and(i=>M.items[i][5]==kind)
+ if(d){and(i=>d[0]=='-'?M.items[i][2].slice(4).startsWith(d):M.items[i][2].startsWith(d));why.push('日期 '+d.replace(/^-/,''))}
+ for(const n of Object.keys(M.people).sort((a,b)=>b.length-a.length))if(t.includes(n)){const h=new Map(M.people[n]);t=t.replace(n,' ');and(i=>h.has(i));who=who||h;why.push('人物 '+n)}
+ const rest=[];let place=false
+ for(let w of t.split(/\s+/).filter(Boolean)){const ci=M.cats.indexOf(w);if(ci>=0){and(i=>M.items[i][4]==ci);why.push('分類 '+w);continue}
+  let k=key(w),best='';if(!M.wk.has(k)||M.pk.some(p=>p.includes(k)))o:for(let L=k.length;L>1;L--)for(let i=0;i+L<=k.length;i++){const s=k.substr(i,L);if((s==key('台灣')||s==key('日本'))&&s!=k)continue;if(M.pk.some(p=>p.includes(s))){best=s;break o}}
+  if(best){const set=new Set(M.pk.flatMap((p,i)=>p.includes(best)?[i]:[]));and(i=>set.has(M.items[i][3]));place=true;const a=k.indexOf(best);why.push('地點 '+[...w].slice(a,a+best.length).join(''));k=k.slice(0,a)+k.slice(a+best.length)}
+  if(k.replace(/[的在]/g,''))rest.push(k)}
+ const idx=[];for(let i=0;i<N;i++)if(ok[i])idx.push(i);const has=rest.length>0
+ const txt=has?idx.filter(i=>M.key[i]&&rest.every(k=>M.key[i].includes(k))):[]
+ let pic=idx,known=true;if(has){const v=new Float32Array(D),S=rest.map(split),hit=S.flatMap(s=>s.hit);known=hit.length>0&&S.every(s=>!s.miss)
+  if(hit.length){for(const h of hit)for(let j=0;j<D;j++)v[j]+=M.vemb[h*D+j]/M.vnorm[h];const s=new Float32Array(N);for(const i of idx){let a=0,o=i*D;for(let j=0;j<D;j++)a+=M.emb[o+j]*v[j];s[i]=a/M.norm[i]}pic=idx.slice().sort((a,b)=>s[b]-s[a]).slice(0,600);why.push('畫面 '+hit.map(h=>M.words[h]).join('＋'))}else pic=[]}
+ else if(who)pic=idx.slice().sort((a,b)=>who.get(b)-who.get(a))
+ return{pic,txt,why,has,known,who}}
+let R,lastq='';function go(){const q=lastq=$('q').value.trim();R=search(q);mode=R.has&&(!R.pic.length||(!R.known&&R.txt.length))?'txt':'pic';paint()}
+function paint(){const m=$('md');m.replaceChildren();const b=(t,p,f)=>m.append(E('button',{type:'button',textContent:t,onclick:f,ariaPressed:p}))
+ if(R.has){b('看畫面',mode=='pic',()=>{mode='pic';paint()});b(`照片裡的字 ${R.txt.length}`,mode=='txt',()=>{mode='txt';paint()})}
+ b('只看影片',kind==1,()=>{kind=kind==1?-1:1;const k=mode;R=search(lastq);mode=k;paint()});for(const n of Object.keys(M.people))b(n,false,()=>{$('q').value=n;go()})
+ res=mode=='txt'?R.txt:R.pic;shown=0;$('g').replaceChildren();let w;const f=R.why.filter(x=>mode=='pic'||!x.startsWith('畫面')).join('、')
+ if(!res.length)w=mode=='pic'&&R.has&&!R.why.some(x=>x.startsWith('畫面'))?'手機版不認得這個詞，換簡單一點的說法，或看「照片裡的字」':'沒有找到，換個說法試試看'
+ else if(!lastq)w='最近的照片';else if(mode=='txt')w=`有「${lastq}」這些字的照片`+(f?`（${f}）`:'');else w=`依 ${f} 找`+(R.has?'，最像的在前面':`，共 ${res.length} 個`)+(R.has&&!R.known?'。有些字不認得，先略過':'')
+ $('why').textContent=w;more();scrollTo(0,0)}
+async function thumb(i){if(urls.has(i))return urls.get(i);const c=i/CH|0;let p=chunks.get(c);if(!p){p=get(M.id+'/c'+c);chunks.set(c,p);if(chunks.size>24)chunks.delete(chunks.keys().next().value)}
+ const b=await p,s=M.toff[c*CH];if(!b)return'';if(urls.has(i))return urls.get(i);const u=URL.createObjectURL(new Blob([new Uint8Array(b,M.toff[i]-s,M.toff[i+1]-M.toff[i])],{type:'image/webp'}));urls.set(i,u);return u}
+const io=new IntersectionObserver(es=>{for(const e of es){const im=e.target.firstChild,i=+e.target.dataset.i;if(e.isIntersecting)thumb(i).then(u=>{if(e.target.isConnected)im.src=u});else if(im.src&&i!=res[cur]){im.removeAttribute('src');const u=urls.get(i);if(u){URL.revokeObjectURL(u);urls.delete(i)}}}},{rootMargin:'900px'})
+function more(){const f=document.createDocumentFragment();for(const e=Math.min(res.length,shown+120);shown<e;shown++){const n=shown,i=res[n],x=M.items[i],b=E('button',{className:'c',type:'button',ariaLabel:`${x[2]} ${M.places[x[3]]} ${M.cats[x[4]]}`,onclick:()=>view(n)},E('img',{alt:''}),E('span',{textContent:x[2]}));b.dataset.i=i;const t=R.who&&R.who.get(i)<100?'可能是':x[5]?'影片':'';if(t)b.append(E('span',{className:'t',textContent:t}));io.observe(b);f.append(b)}$('g').append(f);$('more').hidden=shown>=res.length}
+async function view(n){if(n<0||n>=res.length)return;cur=n;const i=res[n],x=M.items[i];$('prev').disabled=n==0;$('nx').disabled=n==res.length-1;$('cp').textContent='複製檔名';$('dt').textContent=[x[2],M.places[x[3]],M.cats[x[4]],x[5]?'影片':''].filter(Boolean).join('　');$('path').textContent='原檔在：檔案 → USB → appleㄒㄧㄤ → '+M.dirs[x[0]].split('/').join(' → ')+' → '+x[1];$('ot').textContent=M.ocr[i]?'照片裡的字：\n'+M.ocr[i]:'';if(!$('dlg').open)$('dlg').showModal();$('big').src=await thumb(i)}
+$('cp').onclick=async()=>{const t=M.items[res[cur]][1];try{await navigator.clipboard.writeText(t);$('cp').textContent='已複製'}catch{$('cp').textContent='複製失敗，請長按檔名'}}
+$('nx').onclick=()=>view(cur+1);$('prev').onclick=()=>view(cur-1);$('cl').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target==$('dlg'))$('dlg').close()};$('more').onclick=more
+$('fm').onsubmit=e=>{e.preventDefault();$('q').blur();go()};$('f').onchange=e=>e.target.files[0]&&imp(e.target.files[0]);$('re').onclick=()=>setup(true);$('cancel').onclick=()=>{$('set').hidden=true;$('app').hidden=false}
+;(async()=>{try{const r=indexedDB.open('photo-pack',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');db=await wrap(r);await start()}catch(e){setup(false);$('pg').replaceChildren(E('p',{className:'err',textContent:'打不開手機儲存空間。請不要用無痕模式，再重新整理一次。'}))}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})()
+</script></body></html>
