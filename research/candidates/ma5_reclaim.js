@@ -2,6 +2,7 @@
 // 白話：月線往上、月線在季線之上（多頭），股價從 10 天內高點小幅拉回 3%～12%，
 // 連續 2～3 天收在 5 日線下（之前原本站在 5 日線上），回檔低點沒有跌破月線太多；
 // 今天收紅K、收盤重新站回 5 日線並且高過昨天最高點——「短線回檔結束，重新上攻」。
+// 第 2 輪：回檔那幾天的平均量要小於之前 20 日均量（量縮回檔）。
 // 停損：回檔這幾天（含今天）的最低點下方。目標：2 倍停損距離。
 module.exports = {
   key: 'ma5_reclaim',
@@ -24,6 +25,7 @@ module.exports = {
       const pull = (hi / lo - 1) * 100;
       if (pull < 3 || pull > 12) continue;                               // 小幅回檔
       if (!(lo >= m20 * 0.97)) continue;                                 // 沒有明顯跌破月線
+      if (!(H.avgV(s - 1, below) < H.avgV(s - below - 1, 20))) continue; // 第 2 輪：回檔那幾天量縮
       if (C[s] >= C[s - 1] * 1.095 && C[s] >= H.H[s]) continue;          // 鎖漲停買不到
       const volRatio = H.volRatio(s), cs = H.closeStr(s), body = H.body(s);
       const fails = [];
